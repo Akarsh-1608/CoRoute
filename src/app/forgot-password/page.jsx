@@ -6,6 +6,7 @@ import { apiFetch } from '@/lib/apiClient.js';
 import { useToast } from '@/components/ui/ToastProvider.jsx';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card.jsx';
 import { Input } from '@/components/ui/Input.jsx';
+import { PasswordInput } from '@/components/ui/PasswordInput.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 
 function ForgotPasswordForm() {
@@ -92,9 +93,8 @@ function ForgotPasswordForm() {
               value={token}
               onChange={(e) => setToken(e.target.value)}
             />
-            <Input
+            <PasswordInput
               label="New Password"
-              type="password"
               required
               minLength={8}
               value={newPassword}

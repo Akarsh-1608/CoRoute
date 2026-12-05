@@ -8,6 +8,7 @@ import { useAuth } from '@/components/layout/AuthProvider.jsx';
 import { useToast } from '@/components/ui/ToastProvider.jsx';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card.jsx';
 import { Input } from '@/components/ui/Input.jsx';
+import { PasswordInput } from '@/components/ui/PasswordInput.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 
 export default function LoginPage() {
@@ -66,9 +67,8 @@ export default function LoginPage() {
               placeholder="you@campus.edu"
             />
 
-            <Input
+            <PasswordInput
               label="Password"
-              type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}

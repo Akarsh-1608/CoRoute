@@ -8,6 +8,7 @@ import { useAuth } from '@/components/layout/AuthProvider.jsx';
 import { useToast } from '@/components/ui/ToastProvider.jsx';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card.jsx';
 import { Input } from '@/components/ui/Input.jsx';
+import { PasswordInput } from '@/components/ui/PasswordInput.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 
 export default function RegisterPage() {
@@ -82,9 +83,8 @@ export default function RegisterPage() {
               hint="Must match an approved academic email domain."
             />
 
-            <Input
+            <PasswordInput
               label="Password"
-              type="password"
               required
               minLength={8}
               value={password}
