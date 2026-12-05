@@ -149,7 +149,7 @@ Included suites:
 
 1. Push repository to GitHub and import into Vercel.
 2. Set `MONGODB_URI` (MongoDB Atlas M0+ cluster — Atlas supports replica-set transactions out of the box), `JWT_SECRET`, `NEXT_PUBLIC_APP_URL`, `GEMINI_API_KEY`, `CRON_SECRET`, and `NEXT_PUBLIC_ENABLE_SOCKET_IO=false`.
-3. `vercel.json` configures a Vercel Cron job hitting `/api/cron/reminders` every 15 minutes.
+3. `vercel.json` configures a daily Vercel Hobby-compatible Cron job (`0 6 * * *`) hitting `/api/cron/reminders?horizon=1440`, complemented by automatic 2-hour imminent reminder checks when users load notifications.
 4. Build validation command: `npm run build`.
 
 ---
