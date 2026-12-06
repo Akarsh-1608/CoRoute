@@ -20,7 +20,7 @@ export async function POST(request) {
 
     if (!isCollegeEmail(input.email)) {
       return fail(
-        'Please register using an approved college email domain (e.g. .edu or .ac.in).',
+        'Please register using an approved email domain.',
         400,
         'INVALID_COLLEGE_EMAIL'
       );
@@ -30,7 +30,7 @@ export async function POST(request) {
 
     const existing = await User.findOne({ email: input.email }).lean();
     if (existing) {
-      return fail('An account with this college email already exists.', 409, 'EMAIL_EXISTS');
+      return fail('An account with this email already exists.', 409, 'EMAIL_EXISTS');
     }
 
     const passwordHash = await hashPassword(input.password);
@@ -50,8 +50,8 @@ export async function POST(request) {
     const verifyUrl = `${appUrl}/verify-email?token=${token}`;
     const emailResult = await sendTransactionalEmail({
       to: user.email,
-      subject: 'Verify your CoRoute college email',
-      text: `Welcome to CoRoute, ${user.name}! Verify your college email here: ${verifyUrl}`,
+      subject: 'Verify your CoRoute email',
+      text: `Welcome to CoRoute, ${user.name}! Verify your email here: ${verifyUrl}`,
     });
 
     const sessionToken = await signSessionToken(user);

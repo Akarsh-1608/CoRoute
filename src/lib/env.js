@@ -8,7 +8,7 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
-  ALLOWED_COLLEGE_DOMAINS: z.string().default('.edu,.ac.in,.edu.in'),
+  ALLOWED_COLLEGE_DOMAINS: z.string().optional().default(''),
   NEXT_PUBLIC_ENABLE_SOCKET_IO: z.string().default('false'),
   CRON_SECRET: z.string().optional(),
   NEXT_PUBLIC_DEMO_MODE: z.string().default('false'),
@@ -36,7 +36,7 @@ export function getEnv() {
       GEMINI_API_KEY: process.env.GEMINI_API_KEY,
       GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
       GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY,
-      ALLOWED_COLLEGE_DOMAINS: process.env.ALLOWED_COLLEGE_DOMAINS ?? '.edu,.ac.in,.edu.in',
+      ALLOWED_COLLEGE_DOMAINS: process.env.ALLOWED_COLLEGE_DOMAINS ?? '',
       NEXT_PUBLIC_ENABLE_SOCKET_IO: process.env.NEXT_PUBLIC_ENABLE_SOCKET_IO || 'false',
       CRON_SECRET: process.env.CRON_SECRET,
       NEXT_PUBLIC_DEMO_MODE: process.env.NEXT_PUBLIC_DEMO_MODE || 'false',
@@ -74,20 +74,35 @@ export function getJwtSecretBytes() {
 }
 
 /**
- * Checks whether an email address matches configured college email domain rules.
+ * Checks whether an email address is syntactically valid and matches
+ * configured ALLOWED_COLLEGE_DOMAINS (if any).
+ * When ALLOWED_COLLEGE_DOMAINS is empty or undefined, any valid email domain is allowed.
  */
 export function isCollegeEmail(email) {
-  const env = getEnv();
-  const rawDomains = (env.ALLOWED_COLLEGE_DOMAINS || '')
+  const lowerEmail = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lowerEmail)) {
+    return false;
+  }
+
+  const rawConfig =
+    process.env.ALLOWED_COLLEGE_DOMAINS !== undefined
+      ? process.env.ALLOWED_COLLEGE_DOMAINS
+      : getEnv().ALLOWED_COLLEGE_DOMAINS || '';
+
+  const rawDomains = String(rawConfig)
     .split(',')
     .map((d) => d.trim().toLowerCase())
     .filter(Boolean);
 
   if (rawDomains.length === 0) return true;
-  const lowerEmail = String(email || '').trim().toLowerCase();
+
   const domainPart = lowerEmail.split('@')[1] || '';
   return rawDomains.some((allowed) => {
     const clean = allowed.startsWith('@') ? allowed.slice(1) : allowed;
-    return domainPart === clean || domainPart.endsWith(clean);
+    if (!clean) return false;
+    if (clean.startsWith('.')) {
+      return domainPart === clean.slice(1) || domainPart.endsWith(clean);
+    }
+    return domainPart === clean || domainPart.endsWith(`.${clean}`);
   });
 }

@@ -69,12 +69,12 @@ function ForgotPasswordForm() {
         {step === 'request' ? (
           <form onSubmit={requestReset} className="space-y-4">
             <Input
-              label="College Email"
+              label="Email Address"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@campus.edu"
+              placeholder="you@example.com"
             />
             <Button type="submit" loading={loading} className="w-full">
               Send Reset Token

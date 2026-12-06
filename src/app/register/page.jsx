@@ -52,9 +52,9 @@ export default function RegisterPage() {
     <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-14">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Create Student Account</CardTitle>
+          <CardTitle className="text-xl">Create Account</CardTitle>
           <p className="mt-1 text-sm text-slate-500">
-            Register with your college email (.edu, .ac.in, or .edu.in) to verify student status.
+            Register with your email address to verify your account and share rides.
           </p>
         </CardHeader>
         <CardContent>
@@ -74,13 +74,12 @@ export default function RegisterPage() {
             />
 
             <Input
-              label="College Email"
+              label="Email Address"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="aarav@iitkgp.ac.in"
-              hint="Must match an approved academic email domain."
+              placeholder="you@example.com"
             />
 
             <PasswordInput

@@ -29,8 +29,8 @@ function VerifyEmailContent() {
       });
       await refreshUser();
       toast({
-        title: 'College email verified!',
-        message: 'Verified student badge unlocked.',
+        title: 'Email verified!',
+        message: 'Verified badge unlocked.',
         type: 'success',
       });
       router.push('/dashboard');
@@ -67,12 +67,12 @@ function VerifyEmailContent() {
       <CardHeader>
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-emerald-600" />
-          <CardTitle>Verify College Email</CardTitle>
+          <CardTitle>Verify Your Email</CardTitle>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-slate-600">
-          Verified student status is required to publish rides or request seats.
+          Email verification is required to publish rides or request seats.
         </p>
 
         <form onSubmit={handleVerify} className="space-y-4">

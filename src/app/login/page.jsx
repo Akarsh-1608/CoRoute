@@ -59,12 +59,12 @@ export default function LoginPage() {
             )}
 
             <Input
-              label="College Email"
+              label="Email Address"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@campus.edu"
+              placeholder="you@example.com"
             />
 
             <PasswordInput
