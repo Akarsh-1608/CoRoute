@@ -57,16 +57,21 @@ function normalizeSuggestion(raw) {
   const id = String(raw.landmarkId || raw._id || raw.id || '');
   const address =
     raw.address || raw.description || CATEGORY_LABELS[raw.category] || 'Location';
+  const hasLat =
+    raw.latitude !== null && raw.latitude !== undefined && Number.isFinite(Number(raw.latitude));
+  const hasLng =
+    raw.longitude !== null && raw.longitude !== undefined && Number.isFinite(Number(raw.longitude));
   return {
     id,
     landmarkId: raw.landmarkId ? String(raw.landmarkId) : null,
+    placeId: raw.placeId || raw.googlePlaceId || null,
     googlePlaceId: raw.googlePlaceId || null,
     name: raw.name,
     address,
     description: raw.description || '',
     category: raw.category || 'other',
-    latitude: raw.latitude !== null && raw.latitude !== undefined ? Number(raw.latitude) : null,
-    longitude: raw.longitude !== null && raw.longitude !== undefined ? Number(raw.longitude) : null,
+    latitude: hasLat ? Number(raw.latitude) : null,
+    longitude: hasLng ? Number(raw.longitude) : null,
     isCampusPickup: Boolean(raw.isCampusPickup),
     source: raw.source || 'seeded',
     confidence: raw.confidence ?? null,
@@ -77,6 +82,20 @@ function normalizeSuggestion(raw) {
 }
 
 function MatchBadge({ matchType, confidence, isCampusPickup, source }) {
+  if (source === 'osm_nominatim') {
+    return (
+      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-200">
+        OpenStreetMap
+      </span>
+    );
+  }
+  if (source === 'map_pin') {
+    return (
+      <span className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700 border border-violet-200">
+        Map Pin
+      </span>
+    );
+  }
   if (source === 'google_places' || matchType === 'google_places') {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 border border-slate-200">
@@ -258,6 +277,7 @@ export function LocationAutocomplete({
     onSelect?.({
       ...item,
       id: item.landmarkId || item.id,
+      placeId: item.placeId || item.googlePlaceId || null,
     });
     onQueryChange?.(item.name);
     setOpen(false);
@@ -302,19 +322,20 @@ export function LocationAutocomplete({
       } else if (mode === 'destination' && query.trim()) {
         e.preventDefault();
         setOpen(true);
-        try {
-          const res = await apiFetch('/api/landmarks/resolve', {
-            method: 'POST',
-            body: JSON.stringify({ query: query.trim(), useAi: true }),
-          });
-          onResolveResult?.(res);
-          if (res && !res.needsConfirmation && res.candidates?.length === 1) {
-            await handleSelect(normalizeSuggestion(res.candidates[0]));
-          } else {
-            await fetchSuggestions(query);
+        const data = await fetchSuggestions(query);
+        const list = (data?.suggestions || []).map(normalizeSuggestion);
+        if (!data?.isAmbiguous && list.length === 1) {
+          await handleSelect(list[0]);
+        } else {
+          try {
+            const res = await apiFetch('/api/landmarks/resolve', {
+              method: 'POST',
+              body: JSON.stringify({ query: query.trim(), useAi: true }),
+            });
+            onResolveResult?.(res);
+          } catch {
+            // Keep geocoded dropdown suggestions visible for user selection
           }
-        } catch {
-          await fetchSuggestions(query);
         }
       }
     } else if (e.key === 'Escape') {
@@ -324,8 +345,14 @@ export function LocationAutocomplete({
     }
   }
 
-  const isConfirmed = Boolean(value?.id);
-  const showClear = Boolean(query || value?.id);
+  const isConfirmed = Boolean(
+    value?.id ||
+      (mode === 'destination' &&
+        value?.name &&
+        Number.isFinite(Number(value?.latitude)) &&
+        Number.isFinite(Number(value?.longitude)))
+  );
+  const showClear = Boolean(query || value?.id || value?.name);
 
   return (
     <div ref={containerRef} className={`relative space-y-1.5 ${className}`}>
@@ -434,7 +461,9 @@ export function LocationAutocomplete({
               <span>
                 {selectingPlace
                   ? 'Saving selected location details...'
-                  : 'Searching Google Places and campus landmarks...'}
+                  : mode === 'pickup'
+                  ? 'Loading approved campus pickup points...'
+                  : 'Searching destinations, Google Places, and landmarks...'}
               </span>
             </div>
           ) : fetchError ? (
@@ -453,7 +482,9 @@ export function LocationAutocomplete({
             </div>
           ) : suggestions.length === 0 ? (
             <div className="px-4 py-4 text-xs text-slate-500">
-              No matching locations found. Try typing a street address, campus building, railway station, airport, or city.
+              {mode === 'pickup'
+                ? 'No approved campus pickup points match your search. Select an approved pickup from the list.'
+                : 'No geocoded locations found. Try a fuller city, station, airport, or address name, or click on the map to pick coordinates.'}
             </div>
           ) : (
             <ul className="divide-y divide-slate-100 py-1">
@@ -462,7 +493,7 @@ export function LocationAutocomplete({
                 const isSelected = value?.id && item.id && String(value.id) === String(item.id);
                 return (
                   <li
-                    key={item.googlePlaceId || item.id}
+                    key={item.googlePlaceId || item.placeId || item.id || `${item.name}-${index}`}
                     id={`${listboxId}-opt-${index}`}
                     role="option"
                     aria-selected={Boolean(isSelected || isActive)}

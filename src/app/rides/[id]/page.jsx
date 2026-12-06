@@ -109,11 +109,36 @@ export default function RideDetailPage() {
   if (!ride) return <div className="p-8 text-sm text-slate-500">Ride not found.</div>;
 
   const isHost = user && String(user.id) === String(ride.host?.id);
+  const destName = ride.destinationName || ride.destinationLandmarkId?.name || 'Destination';
+  const destLat =
+    ride.destinationLatitude ??
+    ride.destinationLandmarkId?.latitude ??
+    ride.destinationCoordinates?.latitude ??
+    null;
+  const destLng =
+    ride.destinationLongitude ??
+    ride.destinationLandmarkId?.longitude ??
+    ride.destinationCoordinates?.longitude ??
+    null;
+  const destMapTarget =
+    destLat !== null &&
+    destLat !== undefined &&
+    destLng !== null &&
+    destLng !== undefined &&
+    Number.isFinite(Number(destLat)) &&
+    Number.isFinite(Number(destLng))
+      ? {
+          name: destName,
+          latitude: Number(destLat),
+          longitude: Number(destLng),
+          address: ride.destinationAddress || ride.destinationLandmarkId?.address || '',
+        }
+      : ride.destinationLandmarkId || null;
   const routeDistanceKm = calculateDistanceKm(
     ride.pickupLandmarkId?.latitude,
     ride.pickupLandmarkId?.longitude,
-    ride.destinationLandmarkId?.latitude,
-    ride.destinationLandmarkId?.longitude
+    destMapTarget?.latitude,
+    destMapTarget?.longitude
   );
   const travelDuration = estimateTravelDuration(routeDistanceKm);
 
@@ -125,10 +150,10 @@ export default function RideDetailPage() {
             <MapPin className="h-4 w-4" />
             <span>{ride.pickupLandmarkId?.name}</span>
             <span>→</span>
-            <span>{ride.destinationLandmarkId?.name}</span>
+            <span>{destName}</span>
           </div>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">
-            Ride to {ride.destinationLandmarkId?.name}
+            Ride to {destName}
           </h1>
         </div>
 
@@ -162,7 +187,7 @@ export default function RideDetailPage() {
             <CardContent className="space-y-3">
               <LeafletMap
                 pickup={ride.pickupLandmarkId}
-                destination={ride.destinationLandmarkId}
+                destination={destMapTarget}
                 heightClass="h-72"
               />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 pt-2 text-sm">

@@ -31,7 +31,7 @@ export async function dispatchUpcomingRideReminders(horizonMinutes = 120) {
         type: 'ride_reminder',
         title: `Upcoming ride at ${ride.departureTime}`,
         body: `Reminder: Your ride from ${ride.pickupLandmarkId?.name || 'campus'} to ${
-          ride.destinationLandmarkId?.name || 'destination'
+          ride.destinationLandmarkId?.name || ride.destinationName || 'destination'
         } departs around ${ride.departureTime} on ${ride.departureDate}.`,
         relatedRideId: ride._id,
         relatedGroupId: group._id,

@@ -30,6 +30,7 @@ export async function upsertGooglePlaceLandmark(place) {
     normalizedName: normalizeLandmarkText(name),
     category: place.category || 'other',
     isCampusPickup: false,
+    approvalStatus: 'approved',
     isDestination: true,
     latitude: lat,
     longitude: lng,

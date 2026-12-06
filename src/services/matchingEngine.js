@@ -249,16 +249,51 @@ export function haversineDistanceKm(lat1, lon1, lat2, lon2) {
 }
 
 /**
- * Calculates destination compatibility score (0..100) using Place IDs and Haversine coordinates.
+ * Builds a unified destination descriptor from a populated Landmark or inline ride destination fields.
+ */
+export function buildEffectiveRideDestination(ride) {
+  const populated =
+    ride?.destinationLandmarkId &&
+    typeof ride.destinationLandmarkId === 'object' &&
+    ride.destinationLandmarkId.name
+      ? ride.destinationLandmarkId
+      : null;
+
+  if (populated) {
+    return {
+      ...populated,
+      latitude: ride.destinationLatitude ?? ride.destinationCoordinates?.latitude ?? populated.latitude,
+      longitude: ride.destinationLongitude ?? ride.destinationCoordinates?.longitude ?? populated.longitude,
+      destinationPlaceId: ride.destinationPlaceId || populated.googlePlaceId || null,
+    };
+  }
+
+  if (ride?.destinationName) {
+    return {
+      _id: ride.destinationLandmarkId || null,
+      name: ride.destinationName,
+      aliases: ride.destinationAliasesSnapshot || [],
+      latitude: ride.destinationLatitude ?? ride.destinationCoordinates?.latitude ?? null,
+      longitude: ride.destinationLongitude ?? ride.destinationCoordinates?.longitude ?? null,
+      destinationPlaceId: ride.destinationPlaceId || null,
+    };
+  }
+
+  return ride?.destinationLandmarkId || null;
+}
+
+/**
+ * Calculates destination compatibility score (0..100) using Place IDs, Haversine coordinates,
+ * and destination name/alias matching.
  */
 export function scoreDestinationCompatibility(rideDestination, targetDestination) {
   if (!rideDestination || !targetDestination) {
     return { score: 0, matchType: 'incompatible', distanceKm: null };
   }
-  const rideId = String(rideDestination._id || rideDestination.id);
-  const targetId = String(targetDestination._id || targetDestination.id);
+  const rideId = rideDestination._id || rideDestination.id ? String(rideDestination._id || rideDestination.id) : null;
+  const targetId = targetDestination._id || targetDestination.id ? String(targetDestination._id || targetDestination.id) : null;
 
-  if (rideId === targetId) {
+  if (rideId && targetId && rideId === targetId) {
     return { score: 100, matchType: 'exact_landmark', distanceKm: 0 };
   }
 
@@ -266,6 +301,14 @@ export function scoreDestinationCompatibility(rideDestination, targetDestination
     rideDestination.googlePlaceId &&
     targetDestination.googlePlaceId &&
     rideDestination.googlePlaceId === targetDestination.googlePlaceId
+  ) {
+    return { score: 100, matchType: 'exact_place_id', distanceKm: 0 };
+  }
+
+  if (
+    rideDestination.destinationPlaceId &&
+    targetDestination.destinationPlaceId &&
+    rideDestination.destinationPlaceId === targetDestination.destinationPlaceId
   ) {
     return { score: 100, matchType: 'exact_place_id', distanceKm: 0 };
   }
@@ -293,6 +336,40 @@ export function scoreDestinationCompatibility(rideDestination, targetDestination
     if (distKm <= 15.0) {
       return { score: 42, matchType: 'regional_destination', distanceKm: distKm };
     }
+  }
+
+  // Fallback / coordinate-less destination matching using normalized names and aliases
+  const rideTerms = new Set(
+    [rideDestination.normalizedName || normalizeQuery(rideDestination.name)]
+      .concat((rideDestination.normalizedAliases || rideDestination.aliases || []).map(normalizeQuery))
+      .filter(Boolean)
+  );
+  const targetTerms = new Set(
+    [targetDestination.normalizedName || normalizeQuery(targetDestination.name)]
+      .concat((targetDestination.normalizedAliases || targetDestination.aliases || []).map(normalizeQuery))
+      .filter(Boolean)
+  );
+
+  for (const rTerm of rideTerms) {
+    if (targetTerms.has(rTerm)) {
+      return { score: 96, matchType: 'exact_destination_alias', distanceKm: distKm };
+    }
+  }
+
+  let bestSim = 0;
+  for (const rTerm of rideTerms) {
+    for (const tTerm of targetTerms) {
+      const sim = computeTextSimilarity(rTerm, tTerm);
+      if (sim > bestSim) bestSim = sim;
+    }
+  }
+
+  if (bestSim >= 0.72) {
+    return {
+      score: Math.round(bestSim * 85),
+      matchType: 'similar_destination_name',
+      distanceKm: distKm,
+    };
   }
 
   return { score: 0, matchType: 'incompatible', distanceKm: distKm };
@@ -416,7 +493,8 @@ export function rankRideCandidate(
   ride,
   { targetDestination, reqStart, reqEnd, preferredPickup, weights = DEFAULT_RANKING_WEIGHTS }
 ) {
-  const dest = scoreDestinationCompatibility(ride.destinationLandmarkId, targetDestination);
+  const effectiveRideDestination = buildEffectiveRideDestination(ride);
+  const dest = scoreDestinationCompatibility(effectiveRideDestination, targetDestination);
   const time = scoreTimeOverlap(ride.departureWindowStart, ride.departureWindowEnd, reqStart, reqEnd);
   const pickup = scorePickupProximity(ride.pickupLandmarkId, preferredPickup);
 

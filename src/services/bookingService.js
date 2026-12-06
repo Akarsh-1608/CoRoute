@@ -1,6 +1,7 @@
 import { runInTransaction } from '@/lib/db.js';
 import { AppError } from '@/lib/apiResponse.js';
 import { recordAuditLog } from '@/lib/audit.js';
+import { isValidCoordinatePair } from '@/lib/geocoding.js';
 import { calculateFareSplit } from './fareService.js';
 import { notifyMany, notifyUser } from './notificationService.js';
 import {
@@ -8,7 +9,7 @@ import {
   offerSeatToNextWaitlisted,
   recompactWaitlistPositions,
 } from './waitlistService.js';
-import Landmark from '@/models/Landmark.js';
+import Landmark, { normalizeLandmarkText } from '@/models/Landmark.js';
 import Ride from '@/models/Ride.js';
 import RideRequest from '@/models/RideRequest.js';
 import RideGroup from '@/models/RideGroup.js';
@@ -42,6 +43,143 @@ export function computeConfirmedRiderCount(members) {
 }
 
 /**
+ * Validates that a pickup point exists, is active, is a campus pickup point, and is admin-approved.
+ */
+export async function validateApprovedCampusPickup(pickupLandmarkId, session = null) {
+  if (!pickupLandmarkId) {
+    throw new AppError(
+      'Selected pickup point must be an approved, active campus pickup point.',
+      400,
+      'INVALID_PICKUP'
+    );
+  }
+
+  const query = Landmark.findOne({
+    _id: pickupLandmarkId,
+    isActive: true,
+    isCampusPickup: true,
+    approvalStatus: 'approved',
+  });
+  if (session) query.session(session);
+  const pickup = await query.lean();
+
+  if (!pickup || !Number.isFinite(pickup.latitude) || !Number.isFinite(pickup.longitude)) {
+    throw new AppError(
+      'Selected pickup point is not an approved, active campus pickup point.',
+      400,
+      'INVALID_PICKUP'
+    );
+  }
+
+  return pickup;
+}
+
+/**
+ * Resolves a ride destination from either a destination Landmark ID or free-text destination input.
+ * Destinations never require admin approval and never write to the pickup approval queue.
+ */
+export async function resolveRideDestination(input, session = null) {
+  if (input.destinationLandmarkId) {
+    const query = Landmark.findOne({ _id: input.destinationLandmarkId, isActive: true });
+    if (session) query.session(session);
+    const destination = await query.lean();
+
+    if (!destination || !isValidCoordinatePair(destination.latitude, destination.longitude)) {
+      throw new AppError(
+        'Selected destination location was not found or is inactive.',
+        400,
+        'INVALID_DESTINATION'
+      );
+    }
+
+    const lat = Number(destination.latitude);
+    const lng = Number(destination.longitude);
+    return {
+      destinationLandmarkId: destination._id,
+      destinationName: destination.name,
+      destinationAddress: destination.formattedAddress || destination.address || '',
+      destinationLatitude: lat,
+      destinationLongitude: lng,
+      destinationPlaceId: destination.googlePlaceId || null,
+      destinationCoordinates: {
+        latitude: lat,
+        longitude: lng,
+      },
+      destinationAliasesSnapshot: destination.aliases || [],
+      destinationSource: destination.source === 'google_places' ? 'google_places' : 'landmark',
+    };
+  }
+
+  const cleanName = (input.destinationName || '').trim();
+  if (!cleanName) {
+    throw new AppError(
+      'Please select a destination from search suggestions or the map.',
+      400,
+      'INVALID_DESTINATION'
+    );
+  }
+
+  const rawLat = input.destinationLatitude ?? input.destinationCoordinates?.latitude;
+  const rawLng = input.destinationLongitude ?? input.destinationCoordinates?.longitude;
+  if (!isValidCoordinatePair(rawLat, rawLng)) {
+    throw new AppError(
+      'Destination must be resolved to valid coordinates (latitude -90..90, longitude -180..180). Plain text without coordinates is not allowed.',
+      400,
+      'DESTINATION_COORDINATES_REQUIRED'
+    );
+  }
+
+  const lat = Number(rawLat);
+  const lng = Number(rawLng);
+  const normalized = normalizeLandmarkText(cleanName);
+
+  // Enrich aliases if an active destination landmark cleanly matches, without creating admin queue items
+  let matchedLandmark = null;
+  if (normalized) {
+    const matchQuery = Landmark.find({
+      isActive: true,
+      $or: [{ normalizedName: normalized }, { normalizedAliases: normalized }],
+    }).limit(2);
+    if (session) matchQuery.session(session);
+    const exactMatches = await matchQuery.lean();
+    if (exactMatches.length === 1) {
+      matchedLandmark = exactMatches[0];
+    }
+  }
+
+  const aliasesSnapshot = Array.from(
+    new Set([cleanName, ...(matchedLandmark?.aliases || [])].filter(Boolean))
+  );
+  const placeId = (input.destinationPlaceId || '').trim() || matchedLandmark?.googlePlaceId || null;
+  const allowedSources = ['landmark', 'google_places', 'osm_nominatim', 'map_pin', 'geocoded', 'custom'];
+  const inferredSource =
+    input.destinationSource && allowedSources.includes(input.destinationSource)
+      ? input.destinationSource
+      : placeId?.startsWith('osm:')
+      ? 'osm_nominatim'
+      : 'geocoded';
+
+  return {
+    destinationLandmarkId: matchedLandmark?._id || null,
+    destinationName: cleanName,
+    destinationAddress:
+      (input.destinationAddress || '').trim() ||
+      matchedLandmark?.formattedAddress ||
+      matchedLandmark?.address ||
+      '',
+    destinationLatitude: lat,
+    destinationLongitude: lng,
+    destinationPlaceId: placeId,
+    destinationCoordinates: {
+      latitude: lat,
+      longitude: lng,
+    },
+    destinationAliasesSnapshot: aliasesSnapshot,
+    destinationSource: inferredSource,
+  };
+}
+
+/**
  * Creates a Ride and its confirmed RideGroup atomically.
  */
 export async function createRideWithGroup({ hostUser, input }) {
@@ -57,30 +195,19 @@ export async function createRideWithGroup({ hostUser, input }) {
   }
 
   return runInTransaction(async (session) => {
-    const [pickup, destination] = await Promise.all([
-      Landmark.findOne({ _id: input.pickupLandmarkId, isActive: true }).session(session).lean(),
-      Landmark.findOne({ _id: input.destinationLandmarkId, isActive: true }).session(session).lean(),
+    const [pickup, resolvedDest] = await Promise.all([
+      validateApprovedCampusPickup(input.pickupLandmarkId, session),
+      resolveRideDestination(input, session),
     ]);
 
-    if (!pickup || !Number.isFinite(pickup.latitude) || !Number.isFinite(pickup.longitude)) {
+    if (
+      (resolvedDest.destinationLandmarkId &&
+        String(pickup._id) === String(resolvedDest.destinationLandmarkId)) ||
+      (pickup.normalizedName &&
+        normalizeLandmarkText(resolvedDest.destinationName) === pickup.normalizedName)
+    ) {
       throw new AppError(
-        'Selected departure location was not found or is inactive.',
-        400,
-        'INVALID_PICKUP'
-      );
-    }
-
-    if (!destination || !Number.isFinite(destination.latitude) || !Number.isFinite(destination.longitude)) {
-      throw new AppError(
-        'Selected destination location was not found or is inactive.',
-        400,
-        'INVALID_DESTINATION'
-      );
-    }
-
-    if (String(pickup._id) === String(destination._id)) {
-      throw new AppError(
-        'Pickup point and destination landmark must be different.',
+        'Pickup point and destination must be different.',
         400,
         'SAME_LANDMARKS'
       );
@@ -91,8 +218,15 @@ export async function createRideWithGroup({ hostUser, input }) {
         {
           hostId: hostUser._id,
           pickupLandmarkId: pickup._id,
-          destinationLandmarkId: destination._id,
-          destinationAliasesSnapshot: destination.aliases || [],
+          destinationLandmarkId: resolvedDest.destinationLandmarkId,
+          destinationName: resolvedDest.destinationName,
+          destinationAddress: resolvedDest.destinationAddress,
+          destinationLatitude: resolvedDest.destinationLatitude,
+          destinationLongitude: resolvedDest.destinationLongitude,
+          destinationPlaceId: resolvedDest.destinationPlaceId,
+          destinationCoordinates: resolvedDest.destinationCoordinates,
+          destinationSource: resolvedDest.destinationSource,
+          destinationAliasesSnapshot: resolvedDest.destinationAliasesSnapshot,
           departureDate: input.departureDate,
           departureTime: input.departureTime,
           departureWindowStart: start,
@@ -136,7 +270,7 @@ export async function createRideWithGroup({ hostUser, input }) {
         entityId: String(ride._id),
         metadata: {
           pickupLandmark: pickup.name,
-          destinationLandmark: destination.name,
+          destinationLandmark: resolvedDest.destinationName,
           totalSeats: ride.totalSeats,
           departureDate: ride.departureDate,
           departureTime: ride.departureTime,
@@ -200,6 +334,9 @@ export async function createSeatRequest({ passengerUser, rideId, input }) {
 
     const status = isFull ? 'waitlisted' : 'pending';
     const waitlistPosition = isFull ? await getNextWaitlistPosition(ride._id, session) : null;
+    const passengerPickup = input.pickupLandmarkId
+      ? await validateApprovedCampusPickup(input.pickupLandmarkId, session)
+      : null;
 
     const [createdReq] = await RideRequest.create(
       [
@@ -207,7 +344,7 @@ export async function createSeatRequest({ passengerUser, rideId, input }) {
           rideId: ride._id,
           passengerId: passengerUser._id,
           seatsRequested: input.seatsRequested,
-          pickupLandmarkId: input.pickupLandmarkId || ride.pickupLandmarkId,
+          pickupLandmarkId: passengerPickup ? passengerPickup._id : ride.pickupLandmarkId,
           message: input.message || '',
           status,
           waitlistPosition,

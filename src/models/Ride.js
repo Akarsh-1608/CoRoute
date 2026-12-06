@@ -6,7 +6,21 @@ const rideSchema = new Schema(
   {
     hostId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     pickupLandmarkId: { type: Schema.Types.ObjectId, ref: 'Landmark', required: true },
-    destinationLandmarkId: { type: Schema.Types.ObjectId, ref: 'Landmark', required: true },
+    destinationLandmarkId: { type: Schema.Types.ObjectId, ref: 'Landmark', default: null },
+    destinationName: { type: String, trim: true, maxlength: 160, default: '' },
+    destinationAddress: { type: String, trim: true, maxlength: 240, default: '' },
+    destinationLatitude: { type: Number, min: -90, max: 90, default: null },
+    destinationLongitude: { type: Number, min: -180, max: 180, default: null },
+    destinationPlaceId: { type: String, trim: true, maxlength: 240, default: null },
+    destinationCoordinates: {
+      latitude: { type: Number, min: -90, max: 90, default: null },
+      longitude: { type: Number, min: -180, max: 180, default: null },
+    },
+    destinationSource: {
+      type: String,
+      enum: ['landmark', 'google_places', 'osm_nominatim', 'map_pin', 'geocoded', 'custom'],
+      default: 'landmark',
+    },
     destinationAliasesSnapshot: [{ type: String }],
     departureDate: { type: String, required: true },
     departureTime: { type: String, required: true },

@@ -18,7 +18,9 @@ export function RideCard({ ride }) {
   const pickup = ride.pickupLandmarkId || {};
   const dest = ride.destinationLandmarkId || {};
   const pickupName = pickup.name || 'Departure Point';
-  const destName = dest.name || 'Destination';
+  const destName = ride.destinationName || dest.name || 'Destination';
+  const destLat = ride.destinationLatitude ?? dest.latitude ?? ride.destinationCoordinates?.latitude ?? null;
+  const destLng = ride.destinationLongitude ?? dest.longitude ?? ride.destinationCoordinates?.longitude ?? null;
   const host = ride.host || ride.hostId || {};
   const match = ride.match;
   const estWithYou = ride.estimatedFareWithYou;
@@ -27,8 +29,8 @@ export function RideCard({ ride }) {
   const routeDistanceKm = calculateDistanceKm(
     pickup.latitude,
     pickup.longitude,
-    dest.latitude,
-    dest.longitude
+    destLat,
+    destLng
   );
   const travelDuration = estimateTravelDuration(routeDistanceKm);
 

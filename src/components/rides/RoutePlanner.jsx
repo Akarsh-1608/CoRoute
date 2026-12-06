@@ -61,8 +61,20 @@ export function RoutePlanner({ variant = 'full' }) {
   const [hasSearched, setHasSearched] = useState(!isHero || Boolean(initialQuery));
   const [profileExtras, setProfileExtras] = useState({ searchHistory: [], recentRideIds: [] });
 
-  const confirmedDestId = selectedDestination?.id || '';
-  const preferredPickupId = selectedPickup?.id || '';
+  const confirmedDestId = selectedDestination?.landmarkId || '';
+  const geocodedDestName =
+    !confirmedDestId &&
+    selectedDestination?.name &&
+    selectedDestination?.latitude !== null &&
+    selectedDestination?.latitude !== undefined &&
+    Number.isFinite(Number(selectedDestination.latitude)) &&
+    selectedDestination?.longitude !== null &&
+    selectedDestination?.longitude !== undefined &&
+    Number.isFinite(Number(selectedDestination.longitude))
+      ? selectedDestination.name
+      : '';
+  const hasDestTarget = Boolean(confirmedDestId || geocodedDestName);
+  const preferredPickupId = selectedPickup?.landmarkId || selectedPickup?.id || '';
 
   useEffect(() => {
     apiFetch('/api/landmarks')
@@ -113,13 +125,34 @@ export function RoutePlanner({ variant = 'full' }) {
   );
 
   const runStage2Match = useCallback(
-    async (destId, targetPage = 1) => {
-      if (!destId) return;
+    async (
+      {
+        destinationLandmarkId,
+        destinationQuery,
+        destinationLatitude,
+        destinationLongitude,
+        destinationPlaceId,
+      },
+      targetPage = 1
+    ) => {
+      if (!destinationLandmarkId && !destinationQuery) return;
       setLoading(true);
       setFetchError('');
       try {
         const payload = {
-          destinationLandmarkId: destId,
+          ...(destinationLandmarkId ? { destinationLandmarkId } : {}),
+          ...(destinationQuery ? { destinationQuery } : {}),
+          ...(Number.isFinite(destinationLatitude) ? { destinationLatitude } : {}),
+          ...(Number.isFinite(destinationLongitude) ? { destinationLongitude } : {}),
+          ...(destinationPlaceId ? { destinationPlaceId } : {}),
+          ...(Number.isFinite(destinationLatitude) && Number.isFinite(destinationLongitude)
+            ? {
+                destinationCoordinates: {
+                  latitude: destinationLatitude,
+                  longitude: destinationLongitude,
+                },
+              }
+            : {}),
           minSeats: Number(minSeats) || 1,
           sortBy,
           page: targetPage,
@@ -147,12 +180,38 @@ export function RoutePlanner({ variant = 'full' }) {
 
   useEffect(() => {
     if (!hasSearched) return;
-    if (confirmedDestId) {
-      runStage2Match(confirmedDestId, page);
+    if (hasDestTarget) {
+      runStage2Match(
+        {
+          destinationLandmarkId: confirmedDestId || undefined,
+          destinationQuery: geocodedDestName || undefined,
+          destinationLatitude:
+            selectedDestination?.latitude !== null && selectedDestination?.latitude !== undefined
+              ? Number(selectedDestination.latitude)
+              : undefined,
+          destinationLongitude:
+            selectedDestination?.longitude !== null && selectedDestination?.longitude !== undefined
+              ? Number(selectedDestination.longitude)
+              : undefined,
+          destinationPlaceId: selectedDestination?.placeId || undefined,
+        },
+        page
+      );
     } else {
       fetchAllRides(page);
     }
-  }, [hasSearched, confirmedDestId, page, runStage2Match, fetchAllRides]);
+  }, [
+    hasSearched,
+    hasDestTarget,
+    confirmedDestId,
+    geocodedDestName,
+    selectedDestination?.latitude,
+    selectedDestination?.longitude,
+    selectedDestination?.placeId,
+    page,
+    runStage2Match,
+    fetchAllRides,
+  ]);
 
   async function handleStage1Resolve(e) {
     e.preventDefault();
@@ -167,34 +226,62 @@ export function RoutePlanner({ variant = 'full' }) {
       return;
     }
 
-    if (selectedDestination?.id && query === selectedDestination.name) {
+    if (
+      (confirmedDestId || geocodedDestName) &&
+      query === selectedDestination?.name
+    ) {
       setPage(1);
-      runStage2Match(selectedDestination.id, 1);
+      runStage2Match(
+        {
+          destinationLandmarkId: confirmedDestId || undefined,
+          destinationQuery: geocodedDestName || undefined,
+          destinationLatitude:
+            selectedDestination?.latitude != null ? Number(selectedDestination.latitude) : undefined,
+          destinationLongitude:
+            selectedDestination?.longitude != null ? Number(selectedDestination.longitude) : undefined,
+          destinationPlaceId: selectedDestination?.placeId || undefined,
+        },
+        1
+      );
       return;
     }
 
     setResolving(true);
     setFetchError('');
     try {
-      const res = await apiFetch('/api/landmarks/resolve', {
-        method: 'POST',
-        body: JSON.stringify({ query: trimmed, useAi: true }),
-      });
-      setResolution(res);
+      const autoData = await apiFetch(
+        `/api/places/autocomplete?mode=destination&q=${encodeURIComponent(trimmed)}`
+      );
+      const suggestions = autoData?.suggestions || [];
       setPage(1);
 
-      if (!res.needsConfirmation && res.candidates?.[0]) {
-        const top = res.candidates[0];
-        setSelectedDestination({
-          id: top.landmarkId,
-          name: top.name,
-          address: top.address || top.description || '',
-          latitude: top.latitude,
-          longitude: top.longitude,
+      if (!autoData?.isAmbiguous && suggestions.length === 1 && !suggestions[0].needsDetails) {
+        await confirmCandidate(suggestions[0]);
+      } else if (suggestions.length > 0) {
+        setResolution({
+          query: trimmed,
+          needsConfirmation: true,
+          isAmbiguous: Boolean(autoData?.isAmbiguous || suggestions.length > 1),
+          usedAi: Boolean(autoData?.usedAi),
+          executionTimeMs: 0,
+          candidates: suggestions,
         });
-        setQuery(top.name);
-      } else {
         setSelectedDestination(null);
+      } else {
+        setResolution({
+          query: trimmed,
+          needsConfirmation: true,
+          isAmbiguous: false,
+          usedAi: false,
+          executionTimeMs: 0,
+          candidates: [],
+        });
+        setSelectedDestination(null);
+        toast({
+          title: 'Destination coordinates needed',
+          message: 'Choose a real geocoded place from suggestions or click the map to pin a destination.',
+          type: 'info',
+        });
       }
     } catch (err) {
       setFetchError(err.message || 'Destination lookup failed.');
@@ -204,21 +291,103 @@ export function RoutePlanner({ variant = 'full' }) {
     }
   }
 
-  function confirmCandidate(cand) {
+  async function confirmCandidate(cand) {
     setHasSearched(true);
+    if (cand.needsDetails && cand.googlePlaceId) {
+      try {
+        const res = await apiFetch('/api/places/select', {
+          method: 'POST',
+          body: JSON.stringify({ googlePlaceId: cand.googlePlaceId }),
+        });
+        const saved = res.place;
+        setSelectedDestination({
+          id: saved.id,
+          landmarkId: saved.landmarkId || saved.id,
+          placeId: saved.googlePlaceId || null,
+          name: saved.name,
+          address: saved.address || '',
+          latitude: Number(saved.latitude),
+          longitude: Number(saved.longitude),
+          source: saved.source || 'google_places',
+        });
+        setQuery(saved.name);
+        setResolution(null);
+        setPage(1);
+        return;
+      } catch (err) {
+        toast({ title: 'Could not load place details', message: err.message, type: 'error' });
+        return;
+      }
+    }
+
     setSelectedDestination({
-      id: cand.landmarkId || cand.id,
+      id: cand.landmarkId || cand.id || cand.placeId || null,
+      landmarkId: cand.landmarkId ? String(cand.landmarkId) : null,
+      placeId: cand.placeId || cand.googlePlaceId || null,
       name: cand.name,
       address: cand.address || cand.description || '',
       latitude: Number(cand.latitude),
       longitude: Number(cand.longitude),
+      source: cand.source || 'osm_nominatim',
     });
     setQuery(cand.name);
     setResolution(null);
     setPage(1);
   }
 
+  const handleMapPickDestination = useCallback(
+    async (lat, lng) => {
+      const coordName = `Pinned Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+      setSelectedDestination({
+        id: `pin:${lat.toFixed(5)},${lng.toFixed(5)}`,
+        landmarkId: null,
+        placeId: null,
+        name: coordName,
+        address: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+        latitude: lat,
+        longitude: lng,
+        source: 'map_pin',
+      });
+      setQuery(coordName);
+      setResolution(null);
+      setHasSearched(true);
+      setPage(1);
+
+      try {
+        const data = await apiFetch(
+          `/api/places/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`
+        );
+        if (data?.place) {
+          const p = data.place;
+          setSelectedDestination({
+            id: p.placeId || `pin:${lat.toFixed(5)},${lng.toFixed(5)}`,
+            landmarkId: null,
+            placeId: p.placeId || null,
+            name: p.name,
+            address: p.address || '',
+            latitude: Number(p.latitude),
+            longitude: Number(p.longitude),
+            source: p.source || 'osm_nominatim',
+          });
+          setQuery(p.name);
+        }
+      } catch {
+        // Keep coordinate pin cleanly if reverse lookup fails
+      }
+    },
+    []
+  );
+
   function handleSwapLocations() {
+    if (selectedDestination && !selectedDestination.isCampusPickup) {
+      toast({
+        title: 'Approved campus pickup required',
+        message: 'Pickup points must be selected from approved campus pickup locations.',
+        type: 'info',
+      });
+      return;
+    }
+
     const prevPickup = selectedPickup;
     const prevPickupQuery = pickupQuery;
     const prevDest = selectedDestination;
@@ -255,16 +424,22 @@ export function RoutePlanner({ variant = 'full' }) {
 
   const confirmedDestObj =
     selectedDestination || landmarks.find((l) => String(l._id) === String(confirmedDestId));
+  const mapDestObj =
+    confirmedDestObj &&
+    Number.isFinite(Number(confirmedDestObj.latitude)) &&
+    Number.isFinite(Number(confirmedDestObj.longitude))
+      ? confirmedDestObj
+      : null;
   const mapPickupObj =
     selectedPickup || landmarks.find((l) => String(l._id) === String(preferredPickupId)) || null;
 
   const plannedDistanceKm =
-    mapPickupObj && confirmedDestObj
+    mapPickupObj && mapDestObj
       ? calculateDistanceKm(
           mapPickupObj.latitude,
           mapPickupObj.longitude,
-          confirmedDestObj.latitude,
-          confirmedDestObj.longitude
+          mapDestObj.latitude,
+          mapDestObj.longitude
         )
       : null;
   const plannedDuration = estimateTravelDuration(plannedDistanceKm);
@@ -282,7 +457,7 @@ export function RoutePlanner({ variant = 'full' }) {
                   Plan Your Route
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Enter any campus hub, station, airport, or street address.
+                  Pick an approved campus pickup point and search any destination.
                 </p>
               </div>
               <Button
@@ -300,8 +475,8 @@ export function RoutePlanner({ variant = 'full' }) {
               <div className="relative space-y-2.5">
                 <LocationAutocomplete
                   mode="pickup"
-                  label="Departure"
-                  placeholder="Campus gate, hostel, street address, or city..."
+                  label="Campus Pickup Point"
+                  placeholder="Select approved campus pickup point..."
                   value={selectedPickup}
                   query={pickupQuery}
                   onQueryChange={setPickupQuery}
@@ -481,15 +656,19 @@ export function RoutePlanner({ variant = 'full' }) {
 
               {resolution.candidates.length === 0 ? (
                 <p className="text-xs text-slate-600">
-                  No matching landmark found for &ldquo;{resolution.query}&rdquo;. Select a suggestion from the dropdown.
+                  No geocoded places matched &ldquo;{resolution.query}&rdquo;. Try typing a more specific place name or click directly on the map to pick destination coordinates.
                 </p>
               ) : (
                 <div className="grid gap-2">
-                  {resolution.candidates.map((cand) => {
-                    const selected = String(confirmedDestId) === String(cand.landmarkId);
+                  {resolution.candidates.map((cand, idx) => {
+                    const candKey = cand.landmarkId || cand.placeId || cand.googlePlaceId || `${cand.name}-${idx}`;
+                    const selected = Boolean(
+                      (confirmedDestId && String(confirmedDestId) === String(cand.landmarkId)) ||
+                        (selectedDestination?.placeId && selectedDestination.placeId === cand.placeId)
+                    );
                     return (
                       <button
-                        key={cand.landmarkId}
+                        key={candKey}
                         type="button"
                         onClick={() => confirmCandidate(cand)}
                         className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all cursor-pointer ${
@@ -500,9 +679,13 @@ export function RoutePlanner({ variant = 'full' }) {
                       >
                         <div className="flex w-full items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-slate-900">{cand.name}</span>
-                          <Badge tone={selected ? 'emerald' : 'sky'}>
-                            {Math.round(cand.confidence * 100)}%
-                          </Badge>
+                          {cand.confidence ? (
+                            <Badge tone={selected ? 'emerald' : 'sky'}>
+                              {Math.round(cand.confidence * 100)}%
+                            </Badge>
+                          ) : (
+                            <Badge tone="emerald">Geocoded</Badge>
+                          )}
                         </div>
                         {(cand.address || cand.description) && (
                           <p className="mt-0.5 text-xs text-slate-500">
@@ -551,7 +734,9 @@ export function RoutePlanner({ variant = 'full' }) {
               <LeafletMap
                 landmarks={landmarks}
                 pickup={mapPickupObj}
-                destination={confirmedDestObj || null}
+                destination={mapDestObj || null}
+                interactiveDestination
+                onMapSelectDestination={handleMapPickDestination}
                 heightClass={isHero ? 'h-72 sm:h-88 lg:h-[440px]' : 'h-72 sm:h-88 lg:h-[420px]'}
               />
             </Card>

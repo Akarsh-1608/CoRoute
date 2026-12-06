@@ -18,15 +18,16 @@ export default function AdminDashboardPage() {
   const [overview, setOverview] = useState(null);
   const [reports, setReports] = useState([]);
   const [users, setUsers] = useState([]);
-  const [landmarks, setLandmarks] = useState([]);
+  const [pickupPoints, setPickupPoints] = useState([]);
+  const [pickupCounts, setPickupCounts] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
+  const [pickupFilter, setPickupFilter] = useState('all');
+  const [editingPickup, setEditingPickup] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
   const [activity, setActivity] = useState({ recentRides: [], recentRequests: [] });
 
-  const [newLandmark, setNewLandmark] = useState({
+  const [newPickup, setNewPickup] = useState({
     name: '',
     category: 'campus_gate',
-    isCampusPickup: true,
-    isDestination: false,
     latitude: '22.3149',
     longitude: '87.3105',
     aliases: '',
@@ -34,18 +35,19 @@ export default function AdminDashboardPage() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [ov, rep, usr, lm, aud, act] = await Promise.all([
+      const [ov, rep, usr, pk, aud, act] = await Promise.all([
         apiFetch(`/api/admin/overview?days=${days}`),
         apiFetch('/api/admin/reports'),
         apiFetch('/api/admin/users'),
-        apiFetch('/api/landmarks?includeInactive=true'),
+        apiFetch('/api/admin/pickup-points'),
         apiFetch('/api/admin/audit-logs?limit=25'),
         apiFetch('/api/admin/activity'),
       ]);
       setOverview(ov);
       setReports(rep.reports || []);
       setUsers(usr.users || []);
-      setLandmarks(lm.landmarks || []);
+      setPickupPoints(pk.pickupPoints || []);
+      setPickupCounts(pk.counts || { total: 0, pending: 0, approved: 0, rejected: 0 });
       setAuditLogs(aud.logs || []);
       setActivity(act);
     } catch (err) {
@@ -83,38 +85,41 @@ export default function AdminDashboardPage() {
     }
   }
 
-  async function handleAddLandmark(e) {
+  async function handleAddPickupPoint(e) {
     e.preventDefault();
     try {
-      await apiFetch('/api/landmarks', {
+      await apiFetch('/api/admin/pickup-points', {
         method: 'POST',
         body: JSON.stringify({
-          name: newLandmark.name,
-          category: newLandmark.category,
-          isCampusPickup: Boolean(newLandmark.isCampusPickup),
-          isDestination: Boolean(newLandmark.isDestination),
-          latitude: Number(newLandmark.latitude),
-          longitude: Number(newLandmark.longitude),
-          aliases: newLandmark.aliases
+          name: newPickup.name,
+          category: newPickup.category,
+          isCampusPickup: true,
+          approvalStatus: 'approved',
+          isDestination: false,
+          latitude: Number(newPickup.latitude),
+          longitude: Number(newPickup.longitude),
+          aliases: newPickup.aliases
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean),
         }),
       });
-      toast({ title: 'Landmark added', type: 'success' });
-      setNewLandmark({ ...newLandmark, name: '', aliases: '' });
+      toast({ title: 'Campus pickup point added', type: 'success' });
+      setNewPickup({ ...newPickup, name: '', aliases: '' });
       await loadAll();
     } catch (err) {
-      toast({ title: 'Could not add landmark', message: err.message, type: 'error' });
+      toast({ title: 'Could not add campus pickup point', message: err.message, type: 'error' });
     }
   }
 
-  async function toggleLandmark(id, currentActive) {
+  async function handlePickupAction(id, payload) {
     try {
-      await apiFetch(`/api/landmarks/${id}`, {
+      await apiFetch(`/api/admin/pickup-points/${id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ isActive: !currentActive }),
+        body: JSON.stringify(payload),
       });
+      toast({ title: 'Campus pickup point updated', type: 'success' });
+      setEditingPickup(null);
       await loadAll();
     } catch (err) {
       toast({ title: 'Update failed', message: err.message, type: 'error' });
@@ -233,88 +238,217 @@ export default function AdminDashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle>Approved Pickup &amp; Destination Landmarks</CardTitle>
+          <CardHeader className="space-y-1">
+            <CardTitle>Campus Pickup Points Approval Queue</CardTitle>
+            <p className="text-xs text-slate-500">
+              Only campus pickup points require admin approval. User destinations are never queued here.
+            </p>
           </CardHeader>
           <CardContent className="space-y-4">
-            <form onSubmit={handleAddLandmark} className="grid gap-2 sm:grid-cols-2 border-b border-slate-100 pb-4">
+            <form onSubmit={handleAddPickupPoint} className="grid gap-2 sm:grid-cols-2 border-b border-slate-100 pb-4">
               <Input
-                placeholder="Landmark name"
+                placeholder="Campus pickup name (e.g. Gate 2 Bus Stop)"
                 required
-                value={newLandmark.name}
-                onChange={(e) => setNewLandmark({ ...newLandmark, name: e.target.value })}
+                value={newPickup.name}
+                onChange={(e) => setNewPickup({ ...newPickup, name: e.target.value })}
               />
               <Select
-                value={newLandmark.category}
-                onChange={(e) => setNewLandmark({ ...newLandmark, category: e.target.value })}
+                value={newPickup.category}
+                onChange={(e) => setNewPickup({ ...newPickup, category: e.target.value })}
               >
                 <option value="campus_gate">Campus Gate</option>
                 <option value="campus_building">Campus Building</option>
                 <option value="hostel">Hostel</option>
-                <option value="airport">Airport</option>
-                <option value="railway_station">Railway Station</option>
-                <option value="bus_terminal">Bus Terminal</option>
-                <option value="city_hub">City Hub</option>
+                <option value="other">Other Campus Hub</option>
               </Select>
               <Input
                 placeholder="Latitude"
-                value={newLandmark.latitude}
-                onChange={(e) => setNewLandmark({ ...newLandmark, latitude: e.target.value })}
+                value={newPickup.latitude}
+                onChange={(e) => setNewPickup({ ...newPickup, latitude: e.target.value })}
               />
               <Input
                 placeholder="Longitude"
-                value={newLandmark.longitude}
-                onChange={(e) => setNewLandmark({ ...newLandmark, longitude: e.target.value })}
+                value={newPickup.longitude}
+                onChange={(e) => setNewPickup({ ...newPickup, longitude: e.target.value })}
               />
               <Input
                 placeholder="Aliases (comma separated)"
-                value={newLandmark.aliases}
-                onChange={(e) => setNewLandmark({ ...newLandmark, aliases: e.target.value })}
+                value={newPickup.aliases}
+                onChange={(e) => setNewPickup({ ...newPickup, aliases: e.target.value })}
               />
-              <div className="flex items-center gap-3 text-xs">
-                <label className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    checked={newLandmark.isCampusPickup}
-                    onChange={(e) => setNewLandmark({ ...newLandmark, isCampusPickup: e.target.checked })}
-                  />
-                  Pickup
-                </label>
-                <label className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    checked={newLandmark.isDestination}
-                    onChange={(e) => setNewLandmark({ ...newLandmark, isDestination: e.target.checked })}
-                  />
-                  Dest
-                </label>
+              <div className="flex items-center justify-end">
                 <Button type="submit" size="sm">
-                  Add
+                  Add Approved Pickup
                 </Button>
               </div>
             </form>
 
-            <div className="space-y-2 max-h-64 overflow-y-auto">
-              {landmarks.map((lm) => (
-                <div
-                  key={lm._id}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs"
+            <div className="flex flex-wrap gap-1.5 text-xs">
+              {[
+                { key: 'all', label: `All (${pickupCounts.total || pickupPoints.length})` },
+                { key: 'pending', label: `Pending (${pickupCounts.pending || 0})` },
+                { key: 'approved', label: `Approved (${pickupCounts.approved || 0})` },
+                { key: 'rejected', label: `Rejected (${pickupCounts.rejected || 0})` },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setPickupFilter(tab.key)}
+                  className={`rounded-full px-2.5 py-1 font-medium cursor-pointer ${
+                    pickupFilter === tab.key
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
                 >
-                  <div>
-                    <span className="font-semibold text-slate-900">{lm.name}</span>
-                    <span className="ml-2 text-slate-500">
-                      ({lm.category}) {lm.isCampusPickup ? '• Campus Pickup' : ''}
-                    </span>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => toggleLandmark(lm._id, lm.isActive)}
-                  >
-                    {lm.isActive ? 'Disable' : 'Enable'}
-                  </Button>
-                </div>
+                  {tab.label}
+                </button>
               ))}
+            </div>
+
+            <div className="space-y-2 max-h-72 overflow-y-auto">
+              {pickupPoints
+                .filter((p) => pickupFilter === 'all' || p.approvalStatus === pickupFilter)
+                .map((lm) => (
+                  <div
+                    key={lm._id}
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-xs space-y-2"
+                  >
+                    {editingPickup?.id === String(lm._id) ? (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <Input
+                          value={editingPickup.name}
+                          onChange={(e) => setEditingPickup({ ...editingPickup, name: e.target.value })}
+                        />
+                        <Select
+                          value={editingPickup.category}
+                          onChange={(e) =>
+                            setEditingPickup({ ...editingPickup, category: e.target.value })
+                          }
+                        >
+                          <option value="campus_gate">Campus Gate</option>
+                          <option value="campus_building">Campus Building</option>
+                          <option value="hostel">Hostel</option>
+                          <option value="other">Other Campus Hub</option>
+                        </Select>
+                        <Input
+                          placeholder="Latitude"
+                          value={editingPickup.latitude}
+                          onChange={(e) =>
+                            setEditingPickup({ ...editingPickup, latitude: e.target.value })
+                          }
+                        />
+                        <Input
+                          placeholder="Longitude"
+                          value={editingPickup.longitude}
+                          onChange={(e) =>
+                            setEditingPickup({ ...editingPickup, longitude: e.target.value })
+                          }
+                        />
+                        <Input
+                          placeholder="Aliases (comma separated)"
+                          value={editingPickup.aliases}
+                          onChange={(e) =>
+                            setEditingPickup({ ...editingPickup, aliases: e.target.value })
+                          }
+                        />
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setEditingPickup(null)}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              handlePickupAction(lm._id, {
+                                name: editingPickup.name,
+                                category: editingPickup.category,
+                                latitude: Number(editingPickup.latitude),
+                                longitude: Number(editingPickup.longitude),
+                                aliases: editingPickup.aliases
+                                  .split(',')
+                                  .map((s) => s.trim())
+                                  .filter(Boolean),
+                              })
+                            }
+                          >
+                            Save
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-semibold text-slate-900">{lm.name}</span>
+                          <span className="ml-2 text-slate-500">({lm.category})</span>
+                          <div className="mt-1 flex flex-wrap gap-1.5">
+                            <Badge
+                              tone={
+                                lm.approvalStatus === 'approved'
+                                  ? 'emerald'
+                                  : lm.approvalStatus === 'rejected'
+                                  ? 'rose'
+                                  : 'amber'
+                              }
+                            >
+                              {lm.approvalStatus || 'approved'}
+                            </Badge>
+                            {!lm.isActive && <Badge tone="slate">inactive</Badge>}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {lm.approvalStatus !== 'approved' && (
+                            <Button
+                              size="sm"
+                              variant="emerald"
+                              onClick={() => handlePickupAction(lm._id, { action: 'approve' })}
+                            >
+                              Approve
+                            </Button>
+                          )}
+                          {lm.approvalStatus !== 'rejected' && (
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              onClick={() => handlePickupAction(lm._id, { action: 'reject' })}
+                            >
+                              Reject
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              setEditingPickup({
+                                id: String(lm._id),
+                                name: lm.name,
+                                category: lm.category,
+                                latitude: String(lm.latitude),
+                                longitude: String(lm.longitude),
+                                aliases: (lm.aliases || []).join(', '),
+                              })
+                            }
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              handlePickupAction(lm._id, {
+                                action: lm.isActive ? 'deactivate' : 'activate',
+                              })
+                            }
+                          >
+                            {lm.isActive ? 'Deactivate' : 'Activate'}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
             </div>
           </CardContent>
         </Card>
@@ -368,7 +502,7 @@ export default function AdminDashboardPage() {
             {(activity.recentRides || []).map((r) => (
               <div key={r.id} className="flex justify-between rounded border border-slate-200 p-2">
                 <span>
-                  {r.pickupLandmarkId?.name} → {r.destinationLandmarkId?.name} (Host: {r.hostId?.name})
+                  {r.pickupLandmarkId?.name} → {r.destinationName || r.destinationLandmarkId?.name} (Host: {r.hostId?.name})
                 </span>
                 <Badge tone="slate">{r.status}</Badge>
               </div>

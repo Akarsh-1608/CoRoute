@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card.j
 import { Input, Textarea } from '@/components/ui/Input.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { LocationAutocomplete } from '@/components/locations/LocationAutocomplete.jsx';
+import { LeafletMap } from '@/components/maps/LeafletMap.jsx';
 
 export default function EditRidePage() {
   const { id } = useParams();
@@ -38,12 +39,27 @@ export default function EditRidePage() {
         if (r.destinationLandmarkId) {
           setSelectedDestination({
             id: String(r.destinationLandmarkId._id || r.destinationLandmarkId.id),
-            name: r.destinationLandmarkId.name,
-            address: r.destinationLandmarkId.address || r.destinationLandmarkId.description || '',
-            latitude: r.destinationLandmarkId.latitude,
-            longitude: r.destinationLandmarkId.longitude,
+            landmarkId: String(r.destinationLandmarkId._id || r.destinationLandmarkId.id),
+            placeId: r.destinationPlaceId || r.destinationLandmarkId.googlePlaceId || null,
+            name: r.destinationName || r.destinationLandmarkId.name,
+            address: r.destinationAddress || r.destinationLandmarkId.address || r.destinationLandmarkId.description || '',
+            latitude: r.destinationLatitude ?? r.destinationLandmarkId.latitude,
+            longitude: r.destinationLongitude ?? r.destinationLandmarkId.longitude,
+            source: r.destinationSource || 'landmark',
           });
-          setDestQuery(r.destinationLandmarkId.name);
+          setDestQuery(r.destinationName || r.destinationLandmarkId.name);
+        } else if (r.destinationName) {
+          setSelectedDestination({
+            id: r.destinationPlaceId || `saved:${id}`,
+            landmarkId: null,
+            placeId: r.destinationPlaceId || null,
+            name: r.destinationName,
+            address: r.destinationAddress || '',
+            latitude: r.destinationLatitude ?? r.destinationCoordinates?.latitude ?? null,
+            longitude: r.destinationLongitude ?? r.destinationCoordinates?.longitude ?? null,
+            source: r.destinationSource || 'osm_nominatim',
+          });
+          setDestQuery(r.destinationName);
         }
         setForm({
           departureDate: r.departureDate,
@@ -58,12 +74,59 @@ export default function EditRidePage() {
 
   if (!form) return <div className="p-8 text-sm text-slate-500">Loading ride editor...</div>;
 
+  async function handleMapPickDestination(lat, lng) {
+    const coordName = `Pinned Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+    setSelectedDestination({
+      id: `pin:${lat.toFixed(5)},${lng.toFixed(5)}`,
+      landmarkId: null,
+      placeId: null,
+      name: coordName,
+      address: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+      latitude: lat,
+      longitude: lng,
+      source: 'map_pin',
+    });
+    setDestQuery(coordName);
+
+    try {
+      const data = await apiFetch(
+        `/api/places/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`
+      );
+      if (data?.place) {
+        const p = data.place;
+        setSelectedDestination({
+          id: p.placeId || `pin:${lat.toFixed(5)},${lng.toFixed(5)}`,
+          landmarkId: null,
+          placeId: p.placeId || null,
+          name: p.name,
+          address: p.address || '',
+          latitude: Number(p.latitude),
+          longitude: Number(p.longitude),
+          source: p.source || 'osm_nominatim',
+        });
+        setDestQuery(p.name);
+      }
+    } catch {
+      // Retain pinned coordinates
+    }
+  }
+
   async function handleSave(e) {
     e.preventDefault();
-    if (!selectedPickup?.id || !selectedDestination?.id) {
+    const destLandmarkId = selectedDestination?.landmarkId || null;
+    const hasCoords =
+      selectedDestination &&
+      selectedDestination.latitude !== null &&
+      selectedDestination.latitude !== undefined &&
+      selectedDestination.longitude !== null &&
+      selectedDestination.longitude !== undefined &&
+      Number.isFinite(Number(selectedDestination.latitude)) &&
+      Number.isFinite(Number(selectedDestination.longitude));
+
+    if (!selectedPickup?.id || (!destLandmarkId && !(selectedDestination?.name && hasCoords))) {
       toast({
         title: 'Select valid locations',
-        message: 'Both pickup and destination landmarks must be selected from suggestions.',
+        message: 'Choose an approved campus pickup point and pick a geocoded destination or map pin.',
         type: 'error',
       });
       return;
@@ -75,7 +138,24 @@ export default function EditRidePage() {
         body: JSON.stringify({
           ...form,
           pickupLandmarkId: selectedPickup.id,
-          destinationLandmarkId: selectedDestination.id,
+          ...(destLandmarkId
+            ? { destinationLandmarkId: destLandmarkId }
+            : {
+                destinationName: selectedDestination.name,
+                destinationAddress: selectedDestination.address || '',
+                destinationLatitude: Number(selectedDestination.latitude),
+                destinationLongitude: Number(selectedDestination.longitude),
+                ...(selectedDestination.placeId
+                  ? { destinationPlaceId: selectedDestination.placeId }
+                  : {}),
+                ...(selectedDestination.source
+                  ? { destinationSource: selectedDestination.source }
+                  : {}),
+                destinationCoordinates: {
+                  latitude: Number(selectedDestination.latitude),
+                  longitude: Number(selectedDestination.longitude),
+                },
+              }),
           totalSeats: Number(form.totalSeats),
           totalEstimatedFare: Number(form.totalEstimatedFare),
         }),
@@ -101,8 +181,8 @@ export default function EditRidePage() {
               <LocationAutocomplete
                 mode="pickup"
                 required
-                label="Departure / Pickup Location"
-                placeholder="Search campus point, address, or place..."
+                label="Campus Pickup Point (Approved Only)"
+                placeholder="Select approved campus pickup point..."
                 value={selectedPickup}
                 query={pickupQuery}
                 onQueryChange={setPickupQuery}
@@ -121,6 +201,18 @@ export default function EditRidePage() {
                 onClear={() => setSelectedDestination(null)}
               />
             </div>
+
+            <LeafletMap
+              pickup={selectedPickup}
+              destination={
+                selectedDestination?.latitude != null && selectedDestination?.longitude != null
+                  ? selectedDestination
+                  : null
+              }
+              interactiveDestination
+              onMapSelectDestination={handleMapPickDestination}
+              heightClass="h-48"
+            />
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Input

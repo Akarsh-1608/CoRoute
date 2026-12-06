@@ -2,6 +2,7 @@ import { connectDB } from '@/lib/db.js';
 import { ok, handleApiError } from '@/lib/apiResponse.js';
 import { enforceRateLimit } from '@/lib/rateLimit.js';
 import { fetchGooglePlaceSuggestions } from '@/lib/googlePlaces.js';
+import { searchGeocodedLocations } from '@/lib/geocoding.js';
 import {
   computeTextSimilarity,
   normalizeQuery,
@@ -46,15 +47,20 @@ export async function GET(request) {
     const mode = searchParams.get('mode') === 'pickup' ? 'pickup' : 'destination';
     const sessionToken = searchParams.get('sessionToken') || '';
 
-    const allLandmarks = await Landmark.find({ isActive: true })
+    const baseFilter =
+      mode === 'pickup'
+        ? { isActive: true, isCampusPickup: true, approvalStatus: 'approved' }
+        : { isActive: true };
+
+    const allLandmarks = await Landmark.find(baseFilter)
       .sort({ isCampusPickup: -1, name: 1 })
       .lean();
 
-    // When query is empty, return helpful local landmarks (campus pickups prioritized in pickup mode)
+    // When query is empty, return helpful local landmarks (strictly approved campus pickups in pickup mode)
     if (!rawQuery) {
       const defaults =
         mode === 'pickup'
-          ? [...allLandmarks].sort((a, b) => Number(b.isCampusPickup) - Number(a.isCampusPickup))
+          ? allLandmarks
           : allLandmarks.filter((l) => l.isDestination);
 
       return ok({
@@ -62,7 +68,7 @@ export async function GET(request) {
         needsConfirmation: false,
         isAmbiguous: false,
         usedAi: false,
-        suggestions: defaults.slice(0, 10).map((lm) => ({
+        suggestions: defaults.slice(0, 15).map((lm) => ({
           id: String(lm._id),
           landmarkId: String(lm._id),
           googlePlaceId: lm.googlePlaceId || null,
@@ -102,7 +108,20 @@ export async function GET(request) {
     }
     localMatches.sort((a, b) => b.confidence - a.confidence);
 
-    // Fetch live Google Places API (New) predictions when configured
+    // Pickup mode strictly allows approved campus pickup points (never Google Places or arbitrary locations)
+    if (mode === 'pickup') {
+      return ok({
+        provider: 'mongodb_fallback',
+        placesConfigured: false,
+        placesError: null,
+        needsConfirmation: false,
+        isAmbiguous: false,
+        usedAi: false,
+        suggestions: localMatches.slice(0, 10),
+      });
+    }
+
+    // Fetch live Google Places API (New) predictions for destinations when configured
     const googleRes = await fetchGooglePlaceSuggestions(rawQuery, { sessionToken });
 
     // Merge local MongoDB matches + Google Places (deduplicated by googlePlaceId)
@@ -114,6 +133,7 @@ export async function GET(request) {
       .map((g) => ({
         id: `gp:${g.googlePlaceId}`,
         landmarkId: null,
+        placeId: g.googlePlaceId,
         googlePlaceId: g.googlePlaceId,
         name: g.name,
         address: g.address,
@@ -127,10 +147,38 @@ export async function GET(request) {
         needsDetails: true,
       }));
 
+    // Real-world geocoding fallback (OpenStreetMap Nominatim) when Google Places is unconfigured or empty
+    let osmFiltered = [];
+    if ((!googleRes.configured || googleFiltered.length === 0) && rawQuery.length >= 2) {
+      const osmRes = await searchGeocodedLocations(rawQuery, { limit: 6 });
+      const existingNameNorms = new Set(localMatches.map((m) => normalizeQuery(m.name)));
+      osmFiltered = (osmRes.suggestions || [])
+        .filter((o) => !existingNameNorms.has(normalizeQuery(o.name)) || o.address)
+        .map((o, idx) => ({
+          id: o.placeId || `osm:${idx}:${o.latitude.toFixed(4)},${o.longitude.toFixed(4)}`,
+          landmarkId: null,
+          placeId: o.placeId || null,
+          googlePlaceId: null,
+          name: o.name,
+          address: o.address,
+          category: o.category,
+          latitude: o.latitude,
+          longitude: o.longitude,
+          isCampusPickup: false,
+          source: 'osm_nominatim',
+          matchType: 'geocoded',
+          confidence: null,
+          needsDetails: false,
+        }));
+    }
+
     // In destination mode, also check Stage 1 ambiguity / AI fallback when query >= 3 chars
-    // and Google Places didn't already yield clear live predictions (or local matches are ambiguous)
     let stage1Meta = { needsConfirmation: false, isAmbiguous: false, usedAi: false };
-    let combined = [...localMatches.slice(0, 5), ...googleFiltered.slice(0, 6)];
+    let combined = [
+      ...localMatches.slice(0, 5),
+      ...googleFiltered.slice(0, 6),
+      ...osmFiltered.slice(0, 6),
+    ];
 
     if (mode === 'destination' && rawQuery.length >= 3) {
       const destLandmarks = allLandmarks.filter((l) => l.isDestination);
@@ -149,6 +197,7 @@ export async function GET(request) {
           combined.push({
             id: c.landmarkId,
             landmarkId: c.landmarkId,
+            placeId: null,
             googlePlaceId: null,
             name: c.name,
             address: c.address || c.description || '',
@@ -166,8 +215,25 @@ export async function GET(request) {
       }
     }
 
+    // Surface ambiguity banner when multiple real-world geocoded places match without an exact local match
+    if (
+      combined.length > 1 &&
+      !localMatches.some((m) => m.confidence >= 0.95) &&
+      (osmFiltered.length > 1 || googleFiltered.length > 1)
+    ) {
+      stage1Meta.isAmbiguous = true;
+      stage1Meta.needsConfirmation = true;
+    }
+
+    const providerName =
+      googleRes.configured && !googleRes.error
+        ? 'google_places_and_mongodb'
+        : osmFiltered.length > 0
+        ? 'osm_nominatim_and_mongodb'
+        : 'mongodb_fallback';
+
     return ok({
-      provider: googleRes.configured && !googleRes.error ? 'google_places_and_mongodb' : 'mongodb_fallback',
+      provider: providerName,
       placesConfigured: googleRes.configured,
       placesError: googleRes.error || null,
       ...stage1Meta,

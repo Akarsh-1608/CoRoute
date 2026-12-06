@@ -3,10 +3,15 @@ import { ok, fail, handleApiError } from '@/lib/apiResponse.js';
 import { getOptionalUser, requireVerified, toPublicUser } from '@/lib/auth.js';
 import { recordAuditLog } from '@/lib/audit.js';
 import { updateRideSchema } from '@/lib/validators/ride.js';
-import { buildDepartureWindow, computeConfirmedRiderCount } from '@/services/bookingService.js';
+import {
+  buildDepartureWindow,
+  computeConfirmedRiderCount,
+  resolveRideDestination,
+  validateApprovedCampusPickup,
+} from '@/services/bookingService.js';
 import { calculateFareSplit } from '@/services/fareService.js';
 import { notifyMany } from '@/services/notificationService.js';
-import Landmark from '@/models/Landmark.js';
+import { normalizeLandmarkText } from '@/models/Landmark.js';
 import Ride from '@/models/Ride.js';
 import RideGroup from '@/models/RideGroup.js';
 import RideRequest from '@/models/RideRequest.js';
@@ -72,6 +77,7 @@ export async function GET(request, context) {
       ride: {
         ...ride,
         id: String(ride._id),
+        destinationDisplayName: ride.destinationName || ride.destinationLandmarkId?.name || 'Destination',
         host: toPublicUser(ride.hostId),
         confirmedRiderCount: confirmedRiders,
         currentFareSplit,
@@ -105,30 +111,33 @@ export async function PATCH(request, context) {
       return fail(`Cannot edit a ${ride.status} ride.`, 400, 'RIDE_CLOSED');
     }
 
+    let nextPickup = null;
     if (input.pickupLandmarkId) {
-      const pickup = await Landmark.findOne({
-        _id: input.pickupLandmarkId,
-        isActive: true,
-      }).lean();
-      if (!pickup) {
-        return fail('Selected departure location was not found or is inactive.', 400, 'INVALID_PICKUP');
-      }
-      ride.pickupLandmarkId = pickup._id;
+      nextPickup = await validateApprovedCampusPickup(input.pickupLandmarkId);
+      ride.pickupLandmarkId = nextPickup._id;
     }
 
-    if (input.destinationLandmarkId) {
-      const dest = await Landmark.findOne({
-        _id: input.destinationLandmarkId,
-        isActive: true,
-      }).lean();
-      if (!dest) {
-        return fail('Destination landmark not found or inactive.', 400, 'INVALID_DESTINATION');
-      }
-      ride.destinationLandmarkId = dest._id;
-      ride.destinationAliasesSnapshot = dest.aliases || [];
+    if (input.destinationLandmarkId || input.destinationName) {
+      const resolvedDest = await resolveRideDestination(input);
+      ride.destinationLandmarkId = resolvedDest.destinationLandmarkId;
+      ride.destinationName = resolvedDest.destinationName;
+      ride.destinationAddress = resolvedDest.destinationAddress;
+      ride.destinationLatitude = resolvedDest.destinationLatitude;
+      ride.destinationLongitude = resolvedDest.destinationLongitude;
+      ride.destinationPlaceId = resolvedDest.destinationPlaceId;
+      ride.destinationCoordinates = resolvedDest.destinationCoordinates;
+      ride.destinationSource = resolvedDest.destinationSource;
+      ride.destinationAliasesSnapshot = resolvedDest.destinationAliasesSnapshot;
     }
 
-    if (String(ride.pickupLandmarkId) === String(ride.destinationLandmarkId)) {
+    const effectivePickupName = nextPickup?.normalizedName;
+    if (
+      (ride.destinationLandmarkId &&
+        String(ride.pickupLandmarkId) === String(ride.destinationLandmarkId)) ||
+      (effectivePickupName &&
+        ride.destinationName &&
+        normalizeLandmarkText(ride.destinationName) === effectivePickupName)
+    ) {
       return fail('Pickup and destination must be different.', 400, 'SAME_LANDMARKS');
     }
 

@@ -157,7 +157,7 @@ export default function MyRidesPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <CardTitle>
-                        {ride.pickupLandmarkId?.name} → {ride.destinationLandmarkId?.name}
+                        {ride.pickupLandmarkId?.name} → {ride.destinationName || ride.destinationLandmarkId?.name}
                       </CardTitle>
                       <Badge tone={ride.status === 'open' ? 'emerald' : ride.status === 'cancelled' ? 'rose' : 'slate'}>
                         {ride.status}

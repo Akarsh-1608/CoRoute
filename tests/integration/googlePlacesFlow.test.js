@@ -182,30 +182,38 @@ describe('Integration: Google Places Autocomplete, MongoDB Upsert & Coordinate R
       return new Response('{}', { status: 404 });
     });
 
-    // 1. Autocomplete returns real-world Google Places suggestions
+    // 1. Autocomplete in destination mode returns real-world Google Places suggestions
     const autoRes = await autocompleteRoute(
-      getReq('http://localhost/api/places/autocomplete?mode=pickup&q=Ballygunge')
+      getReq('http://localhost/api/places/autocomplete?mode=destination&q=Ballygunge')
     );
     const autoJson = await autoRes.json();
     expect(autoRes.status).toBe(200);
     expect(autoJson.data.provider).toBe('google_places_and_mongodb');
     expect(autoJson.data.suggestions.some((s) => s.googlePlaceId === 'ChIJ_BALLYGUNGE')).toBe(true);
 
+    // Pickup mode must NOT return Google Places (approved campus pickup points only)
+    const pickupAutoRes = await autocompleteRoute(
+      getReq('http://localhost/api/places/autocomplete?mode=pickup&q=Ballygunge')
+    );
+    const pickupAutoJson = await pickupAutoRes.json();
+    expect(pickupAutoRes.status).toBe(200);
+    expect(pickupAutoJson.data.suggestions.some((s) => s.googlePlaceId === 'ChIJ_BALLYGUNGE')).toBe(false);
+
     // 2. Selecting a Google Place persists it in MongoDB with placeId, address & coordinates
-    const selPickup1 = await selectPlaceRoute(
+    const selPlace1 = await selectPlaceRoute(
       jsonReq('http://localhost/api/places/select', { googlePlaceId: 'ChIJ_BALLYGUNGE' })
     );
-    expect(selPickup1.status).toBe(200);
-    const pickupPlace = (await selPickup1.json()).data.place;
-    expect(pickupPlace.googlePlaceId).toBe('ChIJ_BALLYGUNGE');
-    expect(pickupPlace.address).toContain('Ballygunge, Kolkata');
+    expect(selPlace1.status).toBe(200);
+    const ballygungePlace = (await selPlace1.json()).data.place;
+    expect(ballygungePlace.googlePlaceId).toBe('ChIJ_BALLYGUNGE');
+    expect(ballygungePlace.address).toContain('Ballygunge, Kolkata');
 
     // Selecting same googlePlaceId again reuses the existing MongoDB Landmark (no duplicate!)
-    const selPickup2 = await selectPlaceRoute(
+    const selPlace2 = await selectPlaceRoute(
       jsonReq('http://localhost/api/places/select', { googlePlaceId: 'ChIJ_BALLYGUNGE' })
     );
-    const pickupPlaceAgain = (await selPickup2.json()).data.place;
-    expect(pickupPlaceAgain.id).toBe(pickupPlace.id);
+    const ballygungePlaceAgain = (await selPlace2.json()).data.place;
+    expect(ballygungePlaceAgain.id).toBe(ballygungePlace.id);
     expect(await Landmark.countDocuments({ googlePlaceId: 'ChIJ_BALLYGUNGE' })).toBe(1);
 
     // Select destination & a nearby destination (~0.17 km away)
@@ -223,13 +231,25 @@ describe('Integration: Google Places Autocomplete, MongoDB Upsert & Coordinate R
     const invalidSel = await selectPlaceRoute(jsonReq('http://localhost/api/places/select', {}));
     expect(invalidSel.status).toBe(400);
 
-    // 4. Verified student creates a ride using real-world Google Places for BOTH pickup & destination
+    // 4. Verified student creates a ride using an approved campus pickup point + Google Place destination
+    const approvedCampusPickup = await Landmark.create({
+      name: 'Campus Main Gate',
+      category: 'campus_gate',
+      isCampusPickup: true,
+      approvalStatus: 'approved',
+      isDestination: false,
+      source: 'seeded',
+      latitude: 22.3149,
+      longitude: 87.3105,
+      isActive: true,
+    });
+
     const cookie = await createVerifiedStudent('real.places@campus.edu');
     const rideRes = await createRideRoute(
       jsonReq(
         'http://localhost/api/rides',
         {
-          pickupLandmarkId: pickupPlace.id,
+          pickupLandmarkId: String(approvedCampusPickup._id),
           destinationLandmarkId: destPlace.id,
           departureDate: '2027-09-10',
           departureTime: '16:00',
@@ -245,7 +265,7 @@ describe('Integration: Google Places Autocomplete, MongoDB Upsert & Coordinate R
     const matchRes = await matchRidesRoute(
       jsonReq('http://localhost/api/rides/match', {
         destinationLandmarkId: nearbyDestPlace.id,
-        preferredPickupLandmarkId: pickupPlace.id,
+        preferredPickupLandmarkId: String(approvedCampusPickup._id),
         departureDate: '2027-09-10',
         desiredTime: '16:00',
       })

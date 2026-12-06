@@ -108,7 +108,7 @@ export default function MyRequestsPage() {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-base font-semibold text-slate-900">
-                        {req.ride?.pickupLandmarkId?.name} → {req.ride?.destinationLandmarkId?.name}
+                        {req.ride?.pickupLandmarkId?.name} → {req.ride?.destinationName || req.ride?.destinationLandmarkId?.name}
                       </span>
                       <Badge tone={toneMap[req.status] || 'slate'} className="capitalize">
                         {req.status}

@@ -3,21 +3,39 @@
 import { useEffect, useRef } from 'react';
 import { calculateDistanceKm, estimateTravelDuration } from '@/lib/geo.js';
 
+function escapeHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
- * Interactive OpenStreetMap/Leaflet map rendering real MongoDB landmark coordinates.
- * Never fabricates coordinates or routes; draws straight-line great-circle legs when endpoints exist.
+ * Interactive OpenStreetMap/Leaflet map rendering approved campus pickup markers,
+ * real geocoded destination coordinates, auto-fitted bounds, road routing (OSRM with
+ * straight-line fallback), and optional click-to-pick destination coordinates.
  */
 export function LeafletMap({
   landmarks = [],
   pickup = null,
   destination = null,
   heightClass = 'h-72',
+  interactiveDestination = false,
+  onMapSelectDestination = null,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const onMapSelectRef = useRef(onMapSelectDestination);
+
+  useEffect(() => {
+    onMapSelectRef.current = onMapSelectDestination;
+  }, [onMapSelectDestination]);
 
   useEffect(() => {
     let active = true;
+    const abortController = new AbortController();
 
     async function initMap() {
       if (!containerRef.current) return;
@@ -38,24 +56,47 @@ export function LeafletMap({
         mapRef.current = null;
       }
 
-      const points = [];
-      if (Number.isFinite(Number(pickup?.latitude)) && Number.isFinite(Number(pickup?.longitude))) {
-        points.push([Number(pickup.latitude), Number(pickup.longitude)]);
-      }
-      if (
-        Number.isFinite(Number(destination?.latitude)) &&
-        Number.isFinite(Number(destination?.longitude))
-      ) {
-        points.push([Number(destination.latitude), Number(destination.longitude)]);
-      }
+      const pLat = Number(pickup?.latitude);
+      const pLng = Number(pickup?.longitude);
+      const hasPickup =
+        pickup?.latitude !== null &&
+        pickup?.latitude !== undefined &&
+        pickup?.longitude !== null &&
+        pickup?.longitude !== undefined &&
+        Number.isFinite(pLat) &&
+        Number.isFinite(pLng);
+
+      const dLat = Number(destination?.latitude);
+      const dLng = Number(destination?.longitude);
+      const hasDest =
+        destination?.latitude !== null &&
+        destination?.latitude !== undefined &&
+        destination?.longitude !== null &&
+        destination?.longitude !== undefined &&
+        Number.isFinite(dLat) &&
+        Number.isFinite(dLng);
+
+      const landmarkPoints = [];
       for (const lm of landmarks) {
-        if (Number.isFinite(Number(lm?.latitude)) && Number.isFinite(Number(lm?.longitude))) {
-          points.push([Number(lm.latitude), Number(lm.longitude)]);
+        if (
+          lm?.latitude !== null &&
+          lm?.latitude !== undefined &&
+          lm?.longitude !== null &&
+          lm?.longitude !== undefined &&
+          Number.isFinite(Number(lm.latitude)) &&
+          Number.isFinite(Number(lm.longitude))
+        ) {
+          landmarkPoints.push([Number(lm.latitude), Number(lm.longitude)]);
         }
       }
 
-      const defaultCenter = points[0] || [22.5726, 88.3639];
-      const map = L.map(containerRef.current, { scrollWheelZoom: false }).setView(defaultCenter, 12);
+      const initialCenter = hasPickup
+        ? [pLat, pLng]
+        : hasDest
+        ? [dLat, dLng]
+        : landmarkPoints[0] || [22.5726, 88.3639];
+
+      const map = L.map(containerRef.current, { scrollWheelZoom: false }).setView(initialCenter, 12);
       mapRef.current = map;
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -63,10 +104,27 @@ export function LeafletMap({
         maxZoom: 18,
       }).addTo(map);
 
+      if (interactiveDestination) {
+        map.on('click', (e) => {
+          onMapSelectRef.current?.(e.latlng.lat, e.latlng.lng);
+        });
+      }
+
       for (const lm of landmarks) {
-        if (!Number.isFinite(Number(lm?.latitude)) || !Number.isFinite(Number(lm?.longitude))) continue;
+        const lmLat = Number(lm?.latitude);
+        const lmLng = Number(lm?.longitude);
+        if (
+          lm?.latitude === null ||
+          lm?.latitude === undefined ||
+          lm?.longitude === null ||
+          lm?.longitude === undefined ||
+          !Number.isFinite(lmLat) ||
+          !Number.isFinite(lmLng)
+        ) {
+          continue;
+        }
         const color = lm.isCampusPickup ? '#2563eb' : '#0f172a';
-        L.circleMarker([Number(lm.latitude), Number(lm.longitude)], {
+        L.circleMarker([lmLat, lmLng], {
           radius: 6,
           fillColor: color,
           color: '#ffffff',
@@ -74,69 +132,109 @@ export function LeafletMap({
           fillOpacity: 0.85,
         })
           .bindPopup(
-            `<div style="font-family:inherit"><strong>${lm.name}</strong><br/><span style="font-size:11px;color:#475569">${
-              lm.address || lm.description || (lm.isCampusPickup ? 'Campus Hub' : 'Destination')
-            }</span></div>`
+            `<div style="font-family:inherit"><strong>${escapeHtml(lm.name)}</strong><br/><span style="font-size:11px;color:#475569">${escapeHtml(
+              lm.address || lm.description || (lm.isCampusPickup ? 'Approved Campus Pickup' : 'Destination')
+            )}</span></div>`
           )
           .addTo(map);
       }
 
-      const hasPickup =
-        Number.isFinite(Number(pickup?.latitude)) && Number.isFinite(Number(pickup?.longitude));
-      const hasDest =
-        Number.isFinite(Number(destination?.latitude)) &&
-        Number.isFinite(Number(destination?.longitude));
-
       if (hasPickup) {
-        L.circleMarker([Number(pickup.latitude), Number(pickup.longitude)], {
+        L.circleMarker([pLat, pLng], {
           radius: 9,
           fillColor: '#2563eb',
           color: '#ffffff',
           weight: 3,
           fillOpacity: 1,
         })
-          .bindPopup(`<strong>Departure:</strong> ${pickup.name}`)
+          .bindPopup(
+            `<div style="font-family:inherit"><strong>Campus Pickup:</strong> ${escapeHtml(
+              pickup.name
+            )}${pickup.address ? `<br/><span style="font-size:11px;color:#475569">${escapeHtml(pickup.address)}</span>` : ''}</div>`
+          )
           .addTo(map);
       }
 
+      let destMarker = null;
       if (hasDest) {
-        L.circleMarker([Number(destination.latitude), Number(destination.longitude)], {
-          radius: 9,
+        destMarker = L.circleMarker([dLat, dLng], {
+          radius: 10,
           fillColor: '#059669',
           color: '#ffffff',
           weight: 3,
           fillOpacity: 1,
         })
-          .bindPopup(`<strong>Destination:</strong> ${destination.name}`)
+          .bindPopup(
+            `<div style="font-family:inherit"><strong>Destination:</strong> ${escapeHtml(
+              destination.name
+            )}${destination.address ? `<br/><span style="font-size:11px;color:#475569">${escapeHtml(destination.address)}</span>` : ''}</div>`
+          )
           .addTo(map);
       }
 
       if (hasPickup && hasDest) {
-        const distKm = calculateDistanceKm(
-          pickup.latitude,
-          pickup.longitude,
-          destination.latitude,
-          destination.longitude
-        );
+        const distKm = calculateDistanceKm(pLat, pLng, dLat, dLng);
         const dur = estimateTravelDuration(distKm);
-        const line = L.polyline(
+        const fallbackLine = L.polyline(
           [
-            [Number(pickup.latitude), Number(pickup.longitude)],
-            [Number(destination.latitude), Number(destination.longitude)],
+            [pLat, pLng],
+            [dLat, dLng],
           ],
           { color: '#2563eb', weight: 3.5, dashArray: '7, 7', opacity: 0.9 }
         ).addTo(map);
 
         if (distKm !== null) {
-          line.bindTooltip(`${distKm} km${dur ? ` (${dur.label})` : ''}`, {
+          fallbackLine.bindTooltip(`${distKm} km${dur ? ` (${dur.label})` : ''}`, {
             permanent: false,
             direction: 'center',
           });
         }
-      }
 
-      if (points.length > 1) {
-        map.fitBounds(points, { padding: [40, 40] });
+        map.fitBounds(
+          [
+            [pLat, pLng],
+            [dLat, dLng],
+          ],
+          { padding: [48, 48], maxZoom: 15 }
+        );
+
+        // Attempt real driving route from OSRM; keep dashed line if unreachable
+        try {
+          const timeoutSignal = AbortSignal.timeout(3500);
+          const routeRes = await fetch(
+            `https://router.openstreetmap.org/route/v1/driving/${pLng},${pLat};${dLng},${dLat}?overview=full&geometries=geojson`,
+            { signal: AbortSignal.any ? AbortSignal.any([abortController.signal, timeoutSignal]) : abortController.signal }
+          );
+          if (active && routeRes.ok) {
+            const routeData = await routeRes.json();
+            const coords = routeData?.routes?.[0]?.geometry?.coordinates;
+            if (active && Array.isArray(coords) && coords.length >= 2) {
+              const latLngs = coords.map(([lng, lat]) => [lat, lng]);
+              fallbackLine.remove();
+              const roadKm = Math.round((Number(routeData.routes[0].distance || 0) / 1000) * 10) / 10;
+              const roadMin = Math.max(1, Math.round(Number(routeData.routes[0].duration || 0) / 60));
+              const roadLine = L.polyline(latLngs, {
+                color: '#2563eb',
+                weight: 4,
+                opacity: 0.9,
+              }).addTo(map);
+              roadLine.bindTooltip(
+                `${roadKm > 0 ? roadKm : distKm} km (~${roadMin} min)`,
+                { permanent: false, direction: 'center' }
+              );
+              map.fitBounds(roadLine.getBounds(), { padding: [48, 48], maxZoom: 15 });
+            }
+          }
+        } catch {
+          // Keep great-circle dashed line cleanly on OSRM timeout/offline
+        }
+      } else if (hasDest) {
+        map.setView([dLat, dLng], 13);
+        destMarker?.openPopup();
+      } else if (hasPickup) {
+        map.setView([pLat, pLng], 14);
+      } else if (landmarkPoints.length > 1) {
+        map.fitBounds(landmarkPoints, { padding: [40, 40] });
       }
     }
 
@@ -144,17 +242,27 @@ export function LeafletMap({
 
     return () => {
       active = false;
+      abortController.abort();
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
       }
     };
-  }, [landmarks, pickup, destination]);
+  }, [landmarks, pickup, destination, interactiveDestination]);
 
   return (
-    <div
-      ref={containerRef}
-      className={`w-full rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xs ${heightClass}`}
-    />
+    <div className="relative">
+      <div
+        ref={containerRef}
+        className={`w-full rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xs ${
+          interactiveDestination ? 'cursor-crosshair' : ''
+        } ${heightClass}`}
+      />
+      {interactiveDestination && (
+        <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[400] rounded-lg border border-slate-200/90 bg-white/92 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-xs backdrop-blur-xs">
+          Click map to pick or adjust destination
+        </div>
+      )}
+    </div>
   );
 }

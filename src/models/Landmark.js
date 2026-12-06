@@ -29,6 +29,11 @@ const landmarkSchema = new Schema(
       required: true,
     },
     isCampusPickup: { type: Boolean, default: false },
+    approvalStatus: {
+      type: String,
+      enum: ['approved', 'pending', 'rejected'],
+      default: 'approved',
+    },
     isDestination: { type: Boolean, default: true },
     latitude: { type: Number, required: true, min: -90, max: 90 },
     longitude: { type: Number, required: true, min: -180, max: 180 },
@@ -48,7 +53,7 @@ const landmarkSchema = new Schema(
     googlePlaceId: { type: String, trim: true, default: undefined },
     source: {
       type: String,
-      enum: ['seeded', 'admin', 'google_places'],
+      enum: ['seeded', 'admin', 'google_places', 'user_destination'],
       default: 'admin',
     },
     address: { type: String, maxlength: 240, default: '' },
@@ -81,7 +86,7 @@ landmarkSchema.index({ location: '2dsphere' });
 landmarkSchema.index({ normalizedName: 1 });
 landmarkSchema.index({ normalizedAliases: 1 });
 landmarkSchema.index({ googlePlaceId: 1 }, { unique: true, sparse: true });
-landmarkSchema.index({ isCampusPickup: 1, isActive: 1 });
+landmarkSchema.index({ isCampusPickup: 1, approvalStatus: 1, isActive: 1 });
 landmarkSchema.index({ isDestination: 1, isActive: 1 });
 
 export default mongoose.models.Landmark || mongoose.model('Landmark', landmarkSchema);

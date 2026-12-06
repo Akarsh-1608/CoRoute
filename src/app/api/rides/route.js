@@ -76,6 +76,7 @@ export async function GET(request) {
       return {
         ...ride,
         id: String(ride._id),
+        destinationDisplayName: ride.destinationName || ride.destinationLandmarkId?.name || 'Destination',
         host: toPublicUser(ride.hostId),
         confirmedRiderCount: confirmedRiders,
         currentFareSplit: farePreview,

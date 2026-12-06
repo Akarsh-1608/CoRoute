@@ -83,7 +83,15 @@ export async function POST() {
     // Also demonstrate Stage 2 deterministic ranking including an incompatible time window
     let rankingDemo = null;
     if (rides.length > 0 && destinations.length > 0) {
-      const targetDest = rides[0].destinationLandmarkId || destinations[0];
+      const targetDest = rides[0].destinationLandmarkId ||
+        (rides[0].destinationName
+          ? {
+              name: rides[0].destinationName,
+              aliases: rides[0].destinationAliasesSnapshot || [],
+              latitude: rides[0].destinationCoordinates?.latitude ?? null,
+              longitude: rides[0].destinationCoordinates?.longitude ?? null,
+            }
+          : destinations[0]);
       const preferredPickup = landmarks.find((l) => l.isCampusPickup) || rides[0].pickupLandmarkId;
 
       const compatibleReqStart = new Date(rides[0].departureWindowStart);
@@ -107,7 +115,7 @@ export async function POST() {
 
       rankingDemo = {
         rideSummary: `${sampleRide.pickupLandmarkId?.name || 'Pickup'} -> ${
-          sampleRide.destinationLandmarkId?.name || 'Destination'
+          sampleRide.destinationName || sampleRide.destinationLandmarkId?.name || 'Destination'
         } (${sampleRide.departureDate} ${sampleRide.departureTime})`,
         targetDestination: targetDest.name,
         preferredPickup: preferredPickup?.name || 'Any',

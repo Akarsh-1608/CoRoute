@@ -131,7 +131,7 @@ export default function RideGroupPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-slate-900">
-              {group.ride?.pickupLandmarkId?.name} → {group.ride?.destinationLandmarkId?.name}
+              {group.ride?.pickupLandmarkId?.name} → {group.ride?.destinationName || group.ride?.destinationLandmarkId?.name}
             </h1>
             <Badge tone={group.status === 'active' ? 'emerald' : 'slate'}>{group.status}</Badge>
           </div>

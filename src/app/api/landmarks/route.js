@@ -13,13 +13,19 @@ export async function GET(request) {
     const campusOnly = searchParams.get('campusPickup') === 'true';
     const destOnly = searchParams.get('destination') === 'true';
     const includeInactive = searchParams.get('includeInactive') === 'true';
+    const includeUnapproved = searchParams.get('includeUnapproved') === 'true';
     const category = searchParams.get('category');
     const rawQuery = (searchParams.get('q') || '').trim();
     const limitParam = parseInt(searchParams.get('limit') || '0', 10);
 
     const filter = {};
     if (!includeInactive) filter.isActive = true;
-    if (campusOnly) filter.isCampusPickup = true;
+    if (campusOnly) {
+      filter.isCampusPickup = true;
+      if (!includeUnapproved) {
+        filter.approvalStatus = 'approved';
+      }
+    }
     if (destOnly) filter.isDestination = true;
     if (category) filter.category = category;
 
@@ -87,6 +93,7 @@ export async function POST(request) {
     await connectDB();
     const landmark = await Landmark.create({
       ...input,
+      approvalStatus: input.approvalStatus || 'approved',
       createdBy: admin._id,
     });
 

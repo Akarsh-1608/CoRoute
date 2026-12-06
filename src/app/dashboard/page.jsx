@@ -177,7 +177,7 @@ export default function DashboardPage() {
                 >
                   <div>
                     <p className="text-sm font-semibold text-slate-900">
-                      {ride.pickupLandmarkId?.name} → {ride.destinationLandmarkId?.name}
+                      {ride.pickupLandmarkId?.name} → {ride.destinationName || ride.destinationLandmarkId?.name}
                     </p>
                     <p className="text-xs text-slate-500">
                       {ride.departureDate} at {ride.departureTime} • {ride.availableSeats}/
@@ -221,7 +221,7 @@ export default function DashboardPage() {
                 >
                   <div>
                     <p className="text-sm font-semibold text-slate-900">
-                      {req.ride?.pickupLandmarkId?.name} → {req.ride?.destinationLandmarkId?.name}
+                      {req.ride?.pickupLandmarkId?.name} → {req.ride?.destinationName || req.ride?.destinationLandmarkId?.name}
                     </p>
                     <p className="text-xs text-slate-500">
                       {req.ride?.departureDate} at {req.ride?.departureTime} • Status:{' '}

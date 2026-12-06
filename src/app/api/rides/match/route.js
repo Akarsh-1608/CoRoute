@@ -5,7 +5,7 @@ import { getOptionalUser, toPublicUser } from '@/lib/auth.js';
 import { matchRidesSchema } from '@/lib/validators/ride.js';
 import { rankRideCandidate } from '@/services/matchingEngine.js';
 import { calculateFareSplit } from '@/services/fareService.js';
-import Landmark from '@/models/Landmark.js';
+import Landmark, { normalizeLandmarkText } from '@/models/Landmark.js';
 import Ride from '@/models/Ride.js';
 import RideGroup from '@/models/RideGroup.js';
 import User from '@/models/User.js';
@@ -19,15 +19,67 @@ export async function POST(request) {
     await connectDB();
     const user = await getOptionalUser(request);
 
-    const [targetDestination, preferredPickup] = await Promise.all([
-      Landmark.findOne({ _id: input.destinationLandmarkId, isActive: true }).lean(),
+    const [explicitDestination, preferredPickup] = await Promise.all([
+      input.destinationLandmarkId
+        ? Landmark.findOne({ _id: input.destinationLandmarkId, isActive: true }).lean()
+        : Promise.resolve(null),
       input.preferredPickupLandmarkId
-        ? Landmark.findOne({ _id: input.preferredPickupLandmarkId, isActive: true }).lean()
+        ? Landmark.findOne({
+            _id: input.preferredPickupLandmarkId,
+            isActive: true,
+            isCampusPickup: true,
+            approvalStatus: 'approved',
+          }).lean()
         : Promise.resolve(null),
     ]);
 
-    if (!targetDestination) {
+    let targetDestination = explicitDestination;
+
+    if (input.destinationLandmarkId && !targetDestination) {
       return fail('Confirmed destination landmark not found.', 404, 'LANDMARK_NOT_FOUND');
+    }
+
+    if (!targetDestination && input.destinationQuery) {
+      const cleanQuery = input.destinationQuery.trim();
+      const norm = normalizeLandmarkText(cleanQuery);
+      let matched = null;
+      if (norm) {
+        const exactMatches = await Landmark.find({
+          isActive: true,
+          $or: [{ normalizedName: norm }, { normalizedAliases: norm }],
+        })
+          .limit(2)
+          .lean();
+        if (exactMatches.length === 1) {
+          matched = exactMatches[0];
+        }
+      }
+
+      targetDestination = {
+        _id: matched?._id || null,
+        name: cleanQuery,
+        normalizedName: norm,
+        aliases: Array.from(new Set([cleanQuery, ...(matched?.aliases || [])].filter(Boolean))),
+        normalizedAliases: Array.from(
+          new Set([norm, ...(matched?.normalizedAliases || [])].filter(Boolean))
+        ),
+        latitude:
+          input.destinationLatitude ??
+          input.destinationCoordinates?.latitude ??
+          matched?.latitude ??
+          null,
+        longitude:
+          input.destinationLongitude ??
+          input.destinationCoordinates?.longitude ??
+          matched?.longitude ??
+          null,
+        destinationPlaceId: input.destinationPlaceId || matched?.googlePlaceId || null,
+        googlePlaceId: matched?.googlePlaceId || undefined,
+      };
+    }
+
+    if (!targetDestination) {
+      return fail('Destination landmark or query is required.', 400, 'INVALID_DESTINATION');
     }
 
     let reqStart = null;
@@ -88,6 +140,7 @@ export async function POST(request) {
       ranked.push({
         ...ride,
         id: String(ride._id),
+        destinationDisplayName: ride.destinationName || ride.destinationLandmarkId?.name || 'Destination',
         host: toPublicUser(ride.hostId),
         confirmedRiderCount: confirmedRiders,
         currentFareSplit: calculateFareSplit(ride.totalEstimatedFare, confirmedRiders, ride.currency),
@@ -113,7 +166,13 @@ export async function POST(request) {
       await User.findByIdAndUpdate(user._id, {
         $push: {
           searchHistory: {
-            $each: [{ query: targetDestination.name, landmarkId: targetDestination._id, searchedAt: new Date() }],
+            $each: [
+              {
+                query: targetDestination.name,
+                landmarkId: targetDestination._id || null,
+                searchedAt: new Date(),
+              },
+            ],
             $position: 0,
             $slice: 10,
           },
