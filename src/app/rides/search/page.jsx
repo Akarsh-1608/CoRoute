@@ -6,16 +6,19 @@ import { RoutePlanner } from '@/components/rides/RoutePlanner.jsx';
 export default function RideSearchPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-6 sm:px-6 lg:px-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950">
-          Route Planner &amp; Ride Discovery
+      <div className="space-y-1">
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+          Route Discovery
+        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Find shared rides from campus
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Search real-world departure and destination locations, inspect route distance, and rank rides transparently.
+        <p className="text-sm text-muted">
+          Select an approved campus pickup point, search or pin any real destination, and inspect route match scores.
         </p>
       </div>
 
-      <Suspense fallback={<div className="p-8 text-sm text-slate-500">Loading route planner...</div>}>
+      <Suspense fallback={<div className="p-8 text-sm text-muted">Loading route planner...</div>}>
         <RoutePlanner variant="full" />
       </Suspense>
     </div>

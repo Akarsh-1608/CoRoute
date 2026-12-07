@@ -87,7 +87,7 @@ export default function MyRidesPage() {
     setBusyId(rideId);
     try {
       await apiFetch(`/api/rides/${rideId}/complete`, { method: 'POST' });
-      toast({ title: 'Ride marked completed!', message: 'Participants can now rate each other.', type: 'success' });
+      toast({ title: 'Ride marked completed', message: 'Participants can now rate each other.', type: 'success' });
       await loadMyRides();
     } catch (err) {
       toast({ title: 'Failed', message: err.message, type: 'error' });
@@ -114,24 +114,27 @@ export default function MyRidesPage() {
     }
   }
 
-  if (authLoading || loading) return <div className="p-8 text-sm text-slate-500">Loading your rides...</div>;
-  if (!user) return <div className="p-8 text-sm text-slate-500">Please sign in to manage your rides.</div>;
+  if (authLoading || loading) return <div className="mx-auto max-w-[1280px] px-4 py-12 text-[14px] text-muted-foreground">Loading your rides...</div>;
+  if (!user) return <div className="mx-auto max-w-[1280px] px-4 py-12 text-[14px] text-muted-foreground">Please sign in to manage your rides.</div>;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 space-y-6 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1280px] px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">My Hosted Rides</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">Host Management</p>
+          <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.6px] text-foreground">
+            My hosted rides
+          </h1>
+          <p className="mt-1 text-[14px] text-muted-foreground">
             Review passenger requests, manage waitlists, and coordinate confirmed ride groups.
           </p>
         </div>
         <Link
           href="/rides/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
         >
           <PlusCircle className="h-4 w-4" />
-          Publish Ride
+          Publish ride
         </Link>
       </div>
 
@@ -141,8 +144,11 @@ export default function MyRidesPage() {
           title="No hosted rides yet"
           description="Publish your upcoming trip from campus to split fares with verified students."
           action={
-            <Link href="/rides/new" className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white">
-              Publish Ride
+            <Link
+              href="/rides/new"
+              className="inline-flex min-h-10 items-center rounded-xl bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
+            >
+              Publish ride
             </Link>
           }
         />
@@ -153,9 +159,9 @@ export default function MyRidesPage() {
             const isExpanded = expandedRideId === ride.id;
             return (
               <Card key={ride.id}>
-                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <CardTitle>
                         {ride.pickupLandmarkId?.name} → {ride.destinationName || ride.destinationLandmarkId?.name}
                       </CardTitle>
@@ -163,22 +169,22 @@ export default function MyRidesPage() {
                         {ride.status}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-[12px] text-muted-foreground tabular-nums">
                       {ride.departureDate} at {ride.departureTime} • {ride.availableSeats}/
                       {ride.totalSeats} seats open • {ride.fareSplit?.formattedPerPerson}/person ({ride.confirmedRiderCount} confirmed)
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => loadRequestsForRide(ride.id)}>
+                    <Button variant="secondary" size="sm" onClick={() => loadRequestsForRide(ride.id)}>
                       Requests ({ride.requestCounts?.pending || 0} pending / {ride.requestCounts?.waitlisted || 0} waitlist)
                     </Button>
                     {ride.groupId && (
                       <Link
                         href={`/groups/${ride.groupId}`}
-                        className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                        className="inline-flex min-h-8 items-center rounded-lg border border-border bg-surface-secondary px-3 py-1.5 text-[12px] font-medium text-foreground hover:border-border-strong hover:bg-surface-elevated transition-colors"
                       >
-                        Group &amp; Chat
+                        Group &amp; chat
                       </Link>
                     )}
                     {['open', 'full'].includes(ride.status) && (
@@ -204,18 +210,18 @@ export default function MyRidesPage() {
                 </CardHeader>
 
                 {isExpanded && (
-                  <CardContent className="bg-slate-50/70 space-y-3">
+                  <CardContent className="bg-surface-secondary space-y-3">
                     {reqs.length === 0 ? (
-                      <p className="text-sm text-slate-500">No passenger requests for this ride yet.</p>
+                      <p className="text-[14px] text-muted-foreground">No passenger requests for this ride yet.</p>
                     ) : (
                       reqs.map((req) => (
                         <div
                           key={req.id}
-                          className="flex flex-col justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center"
+                          className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-surface p-3.5 sm:flex-row sm:items-center"
                         >
                           <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-sm text-slate-900">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-medium text-[14px] text-foreground">
                                 {req.passenger?.name}
                               </span>
                               <VerifiedBadge isVerified={req.passenger?.isVerified} />
@@ -224,7 +230,7 @@ export default function MyRidesPage() {
                                 {req.waitlistPosition ? ` #${req.waitlistPosition}` : ''}
                               </Badge>
                             </div>
-                            <p className="mt-1 text-xs text-slate-600">
+                            <p className="mt-1 text-[12px] text-muted-foreground tabular-nums">
                               Seats: {req.seatsRequested} • Rating:{' '}
                               {req.passenger?.ratingCount > 0
                                 ? Number(req.passenger.ratingAverage).toFixed(1)
@@ -233,7 +239,7 @@ export default function MyRidesPage() {
                               {req.passenger?.cancelledRequestsCount || 0}
                             </p>
                             {req.message && (
-                              <p className="mt-1 text-xs italic text-slate-500">
+                              <p className="mt-1 text-[12px] italic text-foreground/85">
                                 &ldquo;{req.message}&rdquo;
                               </p>
                             )}
@@ -254,7 +260,7 @@ export default function MyRidesPage() {
                               )}
                               <Button
                                 size="sm"
-                                variant="outline"
+                                variant="secondary"
                                 loading={busyId === req.id}
                                 onClick={() => handleDecline(req.id, ride.id)}
                               >

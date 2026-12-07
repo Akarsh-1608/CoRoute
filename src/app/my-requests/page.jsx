@@ -50,12 +50,9 @@ export default function MyRequestsPage() {
   async function handleClaim(requestId) {
     setBusyId(requestId);
     try {
-      const data = await apiFetch(`/api/requests/${requestId}/claim`, { method: 'POST' });
-      toast({ title: 'Seat claimed!', message: 'You are now confirmed in the ride group.', type: 'success' });
+      await apiFetch(`/api/requests/${requestId}/claim`, { method: 'POST' });
+      toast({ title: 'Seat claimed', message: 'You are now confirmed in the ride group.', type: 'success' });
       await loadRequests();
-      if (data.groupId) {
-        // user can open group immediately
-      }
     } catch (err) {
       toast({ title: 'Could not claim seat', message: err.message, type: 'error' });
     } finally {
@@ -63,8 +60,8 @@ export default function MyRequestsPage() {
     }
   }
 
-  if (authLoading || loading) return <div className="p-8 text-sm text-slate-500">Loading requests...</div>;
-  if (!user) return <div className="p-8 text-sm text-slate-500">Sign in to view your seat requests.</div>;
+  if (authLoading || loading) return <div className="mx-auto max-w-[1280px] px-4 py-12 text-[14px] text-muted-foreground">Loading requests...</div>;
+  if (!user) return <div className="mx-auto max-w-[1280px] px-4 py-12 text-[14px] text-muted-foreground">Sign in to view your seat requests.</div>;
 
   const toneMap = {
     approved: 'emerald',
@@ -77,8 +74,11 @@ export default function MyRequestsPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">My Seat Requests &amp; Bookings</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">Passenger Queue</p>
+        <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.6px] text-foreground">
+          My seat requests &amp; bookings
+        </h1>
+        <p className="mt-1 text-[14px] text-muted-foreground">
           Track approvals, waitlist queue positions, and open confirmed ride group chats.
         </p>
       </div>
@@ -89,8 +89,11 @@ export default function MyRequestsPage() {
           title="No requests yet"
           description="Search for compatible campus rides and request a seat."
           action={
-            <Link href="/rides/search" className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white">
-              Find Rides
+            <Link
+              href="/rides/search"
+              className="inline-flex min-h-10 items-center rounded-xl bg-primary px-4 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
+            >
+              Find rides
             </Link>
           }
         />
@@ -105,9 +108,9 @@ export default function MyRequestsPage() {
             return (
               <Card key={req.id}>
                 <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-semibold text-slate-900">
+                      <span className="text-[16px] font-medium text-foreground">
                         {req.ride?.pickupLandmarkId?.name} → {req.ride?.destinationName || req.ride?.destinationLandmarkId?.name}
                       </span>
                       <Badge tone={toneMap[req.status] || 'slate'} className="capitalize">
@@ -115,13 +118,13 @@ export default function MyRequestsPage() {
                         {req.waitlistPosition ? ` #${req.waitlistPosition}` : ''}
                       </Badge>
                     </div>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-[12px] text-muted-foreground tabular-nums">
                       {req.ride?.departureDate} at {req.ride?.departureTime} • {req.seatsRequested} seat(s) • Host:{' '}
-                      {req.ride?.host?.name}{' '}
+                      <span className="text-foreground font-medium">{req.ride?.host?.name}</span>{' '}
                       {req.ride?.host && <VerifiedBadge isVerified={req.ride.host.isVerified} />}
                     </p>
                     {req.ride?.fareSplit && (
-                      <p className="text-xs text-slate-600">{req.ride.fareSplit.fareExplanation}</p>
+                      <p className="text-[12px] text-muted-foreground">{req.ride.fareSplit.fareExplanation}</p>
                     )}
                   </div>
 
@@ -133,22 +136,22 @@ export default function MyRequestsPage() {
                         loading={busyId === req.id}
                         onClick={() => handleClaim(req.id)}
                       >
-                        Claim Released Seat
+                        Claim released seat
                       </Button>
                     )}
                     {req.groupId && (
                       <Link
                         href={`/groups/${req.groupId}`}
-                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                        className="inline-flex min-h-8 items-center rounded-lg bg-success px-3 py-1.5 text-[12px] font-medium text-success-foreground hover:opacity-90 transition-opacity"
                       >
-                        Open Ride Group
+                        Open ride group
                       </Link>
                     )}
                     {['pending', 'waitlisted', 'approved'].includes(req.status) &&
                       req.ride?.status !== 'completed' &&
                       req.ride?.status !== 'cancelled' && (
                         <Button
-                          variant="outline"
+                          variant="secondary"
                           size="sm"
                           loading={busyId === req.id}
                           onClick={() => handleCancel(req.id)}

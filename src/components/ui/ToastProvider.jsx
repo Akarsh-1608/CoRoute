@@ -24,9 +24,9 @@ export function ToastProvider({ children }) {
   );
 
   const icons = {
-    success: <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />,
-    error: <AlertCircle className="h-5 w-5 text-rose-600 shrink-0" />,
-    info: <Info className="h-5 w-5 text-sky-600 shrink-0" />,
+    success: <CheckCircle2 className="h-5 w-5 text-success shrink-0" />,
+    error: <AlertCircle className="h-5 w-5 text-destructive shrink-0" />,
+    info: <Info className="h-5 w-5 text-info shrink-0" />,
   };
 
   return (
@@ -36,17 +36,17 @@ export function ToastProvider({ children }) {
         {items.map((item) => (
           <div
             key={item.id}
-            className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg"
+            className="flex items-start gap-3 rounded-xl border border-border bg-surface-elevated p-3.5 shadow-[var(--shadow-md)]"
           >
             {icons[item.type] || icons.info}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-              {item.message && <p className="mt-0.5 text-xs text-slate-600">{item.message}</p>}
+              <p className="text-sm font-semibold text-foreground">{item.title}</p>
+              {item.message && <p className="mt-0.5 text-xs text-muted">{item.message}</p>}
             </div>
             <button
               type="button"
               onClick={() => dismiss(item.id)}
-              className="text-slate-400 hover:text-slate-600"
+              className="text-muted hover:text-foreground cursor-pointer"
               aria-label="Dismiss"
             >
               <X className="h-4 w-4" />

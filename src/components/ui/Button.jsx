@@ -12,36 +12,38 @@ export function Button({
 }) {
   const variants = {
     primary:
-      'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 shadow-xs disabled:bg-blue-300',
+      'bg-primary text-primary-foreground hover:bg-primary-hover border border-transparent shadow-xs disabled:opacity-50',
     secondary:
-      'bg-slate-900 text-white hover:bg-slate-800 active:bg-slate-950 shadow-xs disabled:bg-slate-400',
+      'bg-surface-elevated text-foreground border border-border hover:bg-surface-secondary hover:border-border-strong shadow-xs disabled:opacity-50',
     outline:
-      'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 shadow-2xs disabled:opacity-50',
+      'bg-surface-elevated text-foreground border border-border hover:bg-surface-secondary hover:border-border-strong disabled:opacity-50',
+    tertiary:
+      'bg-transparent text-foreground border border-transparent hover:bg-surface-secondary disabled:opacity-50',
     danger:
-      'bg-rose-600 text-white hover:bg-rose-700 shadow-xs disabled:bg-rose-300',
+      'bg-destructive-surface text-destructive-foreground border border-destructive/30 hover:bg-destructive/15 disabled:opacity-50',
     ghost:
-      'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+      'bg-transparent text-muted border border-transparent hover:bg-surface-secondary hover:text-foreground disabled:opacity-50',
     emerald:
-      'bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs disabled:bg-emerald-300',
+      'bg-success text-success-foreground border border-transparent hover:opacity-90 shadow-xs disabled:opacity-50',
   };
 
   const sizes = {
-    sm: 'px-3 py-1.5 text-xs rounded-lg',
-    md: 'px-4 py-2 text-sm rounded-xl',
-    lg: 'px-5 py-2.5 text-sm rounded-xl',
+    sm: 'min-h-8 px-3 py-1.5 text-xs rounded-lg',
+    md: 'min-h-10 px-4 py-2 text-sm rounded-xl',
+    lg: 'min-h-11 px-5 py-2.5 text-sm rounded-xl',
   };
 
   return (
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30 focus-visible:ring-offset-1 cursor-pointer disabled:cursor-not-allowed ${
+      className={`inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer disabled:cursor-not-allowed ${
         variants[variant] || variants.primary
       } ${sizes[size] || sizes.md} ${className}`}
       {...props}
     >
       {loading && (
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
       )}
       {children}
     </button>

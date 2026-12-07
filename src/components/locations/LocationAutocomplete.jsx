@@ -84,28 +84,28 @@ function normalizeSuggestion(raw) {
 function MatchBadge({ matchType, confidence, isCampusPickup, source }) {
   if (source === 'osm_nominatim') {
     return (
-      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-200">
+      <span className="inline-flex items-center rounded-full border border-success/30 bg-success-surface px-2 py-0.5 text-[10px] font-medium text-success-foreground">
         OpenStreetMap
       </span>
     );
   }
   if (source === 'map_pin') {
     return (
-      <span className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700 border border-violet-200">
+      <span className="inline-flex items-center rounded-full border border-info/30 bg-info-surface px-2 py-0.5 text-[10px] font-medium text-info-foreground">
         Map Pin
       </span>
     );
   }
   if (source === 'google_places' || matchType === 'google_places') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 border border-slate-200">
+      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
         Google Places
       </span>
     );
   }
   if (matchType === 'ai_assisted') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 border border-indigo-200">
+      <span className="inline-flex items-center gap-1 rounded-full border border-primary-border bg-primary-subtle px-2 py-0.5 text-[10px] font-medium text-primary">
         <Sparkles className="h-2.5 w-2.5" />
         AI {confidence ? `${Math.round(confidence * 100)}%` : ''}
       </span>
@@ -113,33 +113,28 @@ function MatchBadge({ matchType, confidence, isCampusPickup, source }) {
   }
   if (matchType === 'exact' || matchType === 'alias') {
     return (
-      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200 capitalize">
+      <span className="inline-flex items-center rounded-full border border-success/30 bg-success-surface px-2 py-0.5 text-[10px] font-medium text-success-foreground capitalize">
         {matchType} {confidence ? `${Math.round(confidence * 100)}%` : ''}
       </span>
     );
   }
   if (matchType === 'fuzzy' && confidence) {
     return (
-      <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
+      <span className="inline-flex items-center rounded-full border border-warning/30 bg-warning-surface px-2 py-0.5 text-[10px] font-medium text-warning-foreground">
         {Math.round(confidence * 100)}% match
       </span>
     );
   }
   if (isCampusPickup) {
     return (
-      <span className="inline-flex items-center rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-700 border border-sky-200">
-        Campus Hub
+      <span className="inline-flex items-center rounded-full border border-primary-border bg-primary-subtle px-2 py-0.5 text-[10px] font-medium text-primary">
+        Approved Pickup
       </span>
     );
   }
   return null;
 }
 
-/**
- * Google Maps / weather-app style location autocomplete textbox.
- * Supports real-world locations via Google Places API (New) with automatic MongoDB
- * persistence (deduplicated by googlePlaceId) and local landmark/alias fallback.
- */
 export function LocationAutocomplete({
   mode = 'destination',
   label,
@@ -221,7 +216,6 @@ export function LocationAutocomplete({
     [mode]
   );
 
-  // Debounced live search as user types
   useEffect(() => {
     if (!open) return;
     if (value && query === value.name) return;
@@ -234,7 +228,6 @@ export function LocationAutocomplete({
     return () => clearTimeout(timer);
   }, [query, open, value, fetchSuggestions]);
 
-  // Close popover on outside click
   useEffect(() => {
     function handleOutside(e) {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
@@ -248,8 +241,6 @@ export function LocationAutocomplete({
   async function handleSelect(item) {
     setFetchError('');
 
-    // If this suggestion is a live Google Place prediction not yet persisted in MongoDB,
-    // validate & save/reuse it via POST /api/places/select first.
     if (item.needsDetails || (!item.landmarkId && item.googlePlaceId)) {
       setSelectingPlace(true);
       try {
@@ -334,13 +325,11 @@ export function LocationAutocomplete({
             });
             onResolveResult?.(res);
           } catch {
-            // Keep geocoded dropdown suggestions visible for user selection
+            // Keep geocoded dropdown visible for selection
           }
         }
       }
-    } else if (e.key === 'Escape') {
-      setOpen(false);
-    } else if (e.key === 'Tab') {
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
       setOpen(false);
     }
   }
@@ -357,25 +346,25 @@ export function LocationAutocomplete({
   return (
     <div ref={containerRef} className={`relative space-y-1.5 ${className}`}>
       {label && (
-        <label htmlFor={inputId} className="block text-xs font-medium text-slate-600">
+        <label htmlFor={inputId} className="block text-xs font-medium text-muted-foreground">
           {label}
-          {required && <span className="ml-0.5 text-rose-500">*</span>}
+          {required && <span className="ml-0.5 text-destructive">*</span>}
         </label>
       )}
 
       <div
-        className={`flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2 shadow-2xs transition-all focus-within:ring-2 ${
+        className={`flex min-h-[42px] items-center gap-2.5 rounded-xl border bg-surface-elevated px-3.5 py-2 transition-colors focus-within:ring-2 ${
           error
-            ? 'border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/15'
+            ? 'border-destructive focus-within:border-destructive focus-within:ring-destructive/25'
             : isConfirmed
-            ? 'border-emerald-400/90 focus-within:border-blue-600 focus-within:ring-blue-600/15'
-            : 'border-slate-200 hover:border-slate-300 focus-within:border-blue-600 focus-within:ring-blue-600/15'
-        } ${disabled ? 'bg-slate-50 opacity-70' : ''}`}
+            ? 'border-success/60 focus-within:border-primary focus-within:ring-primary/25'
+            : 'border-border hover:border-border-strong focus-within:border-primary focus-within:ring-primary/25'
+        } ${disabled ? 'opacity-55' : ''}`}
       >
         {mode === 'pickup' ? (
-          <Navigation className="h-4 w-4 shrink-0 text-blue-600" />
+          <Navigation className="h-4 w-4 shrink-0 text-primary" />
         ) : (
-          <MapPin className="h-4 w-4 shrink-0 text-emerald-600" />
+          <MapPin className="h-4 w-4 shrink-0 text-info" />
         )}
 
         <input
@@ -408,16 +397,16 @@ export function LocationAutocomplete({
             setOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          className="w-full min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+          className="w-full min-w-0 bg-transparent text-sm text-foreground placeholder:text-muted focus:outline-none"
         />
 
         {(loading || selectingPlace) && (
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-600" />
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
         )}
 
         {!loading && !selectingPlace && isConfirmed && (
           <CheckCircle2
-            className="h-4 w-4 shrink-0 text-emerald-600"
+            className="h-4 w-4 shrink-0 text-success"
             title="Verified location selected"
           />
         )}
@@ -427,47 +416,47 @@ export function LocationAutocomplete({
             type="button"
             onClick={handleClear}
             aria-label="Clear location"
-            className="rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            className="rounded-full p-1 text-muted transition-colors hover:bg-surface-secondary hover:text-foreground cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
 
-      {helperText && !error && <p className="text-xs text-slate-500">{helperText}</p>}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {helperText && !error && <p className="text-xs text-muted">{helperText}</p>}
+      {error && <p className="text-xs text-destructive-foreground">{error}</p>}
 
       {open && (
         <div
           id={listboxId}
           role="listbox"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-border bg-surface-elevated shadow-[var(--shadow-md)]"
         >
           {mode === 'destination' && (meta.isAmbiguous || meta.needsConfirmation) && suggestions.length > 0 && (
-            <div className="flex items-center justify-between border-b border-sky-100 bg-sky-50/80 px-3 py-2 text-[11px] font-medium text-sky-900">
+            <div className="flex items-center justify-between border-b border-border bg-primary-subtle px-3.5 py-2 text-[11px] font-medium text-primary">
               <span className="flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
                 {meta.isAmbiguous
                   ? 'Multiple matching places found — select one to confirm:'
                   : 'Select a matching place to confirm:'}
               </span>
-              {meta.usedAi && <span className="text-indigo-700">AI-assisted</span>}
+              {meta.usedAi && <span>AI-assisted</span>}
             </div>
           )}
 
           {(loading || selectingPlace) && suggestions.length === 0 ? (
-            <div className="flex items-center gap-2 px-4 py-4 text-xs text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin text-sky-600" />
+            <div className="flex items-center gap-2 px-4 py-4 text-xs text-muted">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
               <span>
                 {selectingPlace
                   ? 'Saving selected location details...'
                   : mode === 'pickup'
                   ? 'Loading approved campus pickup points...'
-                  : 'Searching destinations, Google Places, and landmarks...'}
+                  : 'Searching destinations and geocoded locations...'}
               </span>
             </div>
           ) : fetchError ? (
-            <div className="flex items-center justify-between gap-2 px-4 py-3 text-xs text-rose-600">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 text-xs text-destructive-foreground">
               <span className="flex items-center gap-1.5">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 {fetchError}
@@ -475,19 +464,19 @@ export function LocationAutocomplete({
               <button
                 type="button"
                 onClick={() => fetchSuggestions(query)}
-                className="font-semibold text-sky-700 hover:underline cursor-pointer"
+                className="font-semibold text-primary hover:underline cursor-pointer"
               >
                 Retry
               </button>
             </div>
           ) : suggestions.length === 0 ? (
-            <div className="px-4 py-4 text-xs text-slate-500">
+            <div className="px-4 py-4 text-xs text-muted">
               {mode === 'pickup'
                 ? 'No approved campus pickup points match your search. Select an approved pickup from the list.'
                 : 'No geocoded locations found. Try a fuller city, station, airport, or address name, or click on the map to pick coordinates.'}
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100 py-1">
+            <ul className="divide-y divide-border py-1">
               {suggestions.map((item, index) => {
                 const isActive = index === activeIndex;
                 const isSelected = value?.id && item.id && String(value.id) === String(item.id);
@@ -503,14 +492,14 @@ export function LocationAutocomplete({
                       handleSelect(item);
                     }}
                     className={`flex cursor-pointer items-start gap-3 px-3.5 py-2.5 transition-colors ${
-                      isActive ? 'bg-sky-50' : 'hover:bg-slate-50'
+                      isActive ? 'bg-surface-secondary' : 'hover:bg-surface'
                     }`}
                   >
                     <div
-                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border ${
                         mode === 'pickup'
-                          ? 'bg-sky-100 text-sky-700'
-                          : 'bg-slate-100 text-slate-700'
+                          ? 'bg-primary-subtle text-primary'
+                          : 'bg-surface text-muted-foreground'
                       }`}
                     >
                       <CategoryIcon category={item.category} className="h-4 w-4" />
@@ -518,7 +507,7 @@ export function LocationAutocomplete({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="truncate text-sm font-semibold text-slate-900">
+                        <span className="truncate text-sm font-semibold text-foreground">
                           {item.name}
                         </span>
                         <MatchBadge
@@ -528,9 +517,9 @@ export function LocationAutocomplete({
                           source={item.source}
                         />
                       </div>
-                      <p className="mt-0.5 truncate text-xs text-slate-500">{item.address}</p>
+                      <p className="mt-0.5 truncate text-xs text-muted">{item.address}</p>
                       {item.reason && (
-                        <p className="mt-0.5 truncate text-[11px] text-sky-700">{item.reason}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-primary">{item.reason}</p>
                       )}
                     </div>
                   </li>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { calculateDistanceKm, estimateTravelDuration } from '@/lib/geo.js';
+import { useTheme } from '@/components/layout/ThemeProvider.jsx';
 
 function escapeHtml(text) {
   return String(text || '')
@@ -12,10 +13,36 @@ function escapeHtml(text) {
     .replace(/'/g, '&#39;');
 }
 
+const OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
+
+const TILE_THEMES = {
+  light: {
+    url: OSM_TILE_URL,
+    attribution: OSM_ATTRIBUTION,
+    pickupColor: '#0f766e',
+    destColor: '#0284c7',
+    routeColor: '#0f766e',
+    hubColor: '#475569',
+    haloColor: '#ffffff',
+  },
+  dark: {
+    url: OSM_TILE_URL,
+    attribution: OSM_ATTRIBUTION,
+    pickupColor: '#14b8a6',
+    destColor: '#38bdf8',
+    routeColor: '#2dd4bf',
+    hubColor: '#94a3b8',
+    haloColor: '#0c0f14',
+  },
+};
+
 /**
- * Interactive OpenStreetMap/Leaflet map rendering approved campus pickup markers,
- * real geocoded destination coordinates, auto-fitted bounds, road routing (OSRM with
- * straight-line fallback), and optional click-to-pick destination coordinates.
+ * Interactive Leaflet map adapting automatically to Light and Dark Mode.
+ * Renders approved campus pickup markers, geocoded destination pins,
+ * auto-fitted bounds, OSRM road routing (with straight-line fallback),
+ * and click-to-pick destination coordinates.
  */
 export function LeafletMap({
   landmarks = [],
@@ -25,6 +52,7 @@ export function LeafletMap({
   interactiveDestination = false,
   onMapSelectDestination = null,
 }) {
+  const { resolvedTheme } = useTheme();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const onMapSelectRef = useRef(onMapSelectDestination);
@@ -36,6 +64,7 @@ export function LeafletMap({
   useEffect(() => {
     let active = true;
     const abortController = new AbortController();
+    const palette = resolvedTheme === 'dark' ? TILE_THEMES.dark : TILE_THEMES.light;
 
     async function initMap() {
       if (!containerRef.current) return;
@@ -99,9 +128,10 @@ export function LeafletMap({
       const map = L.map(containerRef.current, { scrollWheelZoom: false }).setView(initialCenter, 12);
       mapRef.current = map;
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 18,
+      L.tileLayer(palette.url, {
+        attribution: palette.attribution,
+        subdomains: ['a', 'b', 'c'],
+        maxZoom: 19,
       }).addTo(map);
 
       if (interactiveDestination) {
@@ -123,16 +153,16 @@ export function LeafletMap({
         ) {
           continue;
         }
-        const color = lm.isCampusPickup ? '#2563eb' : '#0f172a';
+        const color = lm.isCampusPickup ? palette.pickupColor : palette.hubColor;
         L.circleMarker([lmLat, lmLng], {
-          radius: 6,
+          radius: 5.5,
           fillColor: color,
-          color: '#ffffff',
+          color: palette.haloColor,
           weight: 2,
-          fillOpacity: 0.85,
+          fillOpacity: 0.9,
         })
           .bindPopup(
-            `<div style="font-family:inherit"><strong>${escapeHtml(lm.name)}</strong><br/><span style="font-size:11px;color:#475569">${escapeHtml(
+            `<div style="font-family:inherit"><strong>${escapeHtml(lm.name)}</strong><br/><span style="font-size:11px;opacity:0.75">${escapeHtml(
               lm.address || lm.description || (lm.isCampusPickup ? 'Approved Campus Pickup' : 'Destination')
             )}</span></div>`
           )
@@ -142,15 +172,15 @@ export function LeafletMap({
       if (hasPickup) {
         L.circleMarker([pLat, pLng], {
           radius: 9,
-          fillColor: '#2563eb',
-          color: '#ffffff',
+          fillColor: palette.pickupColor,
+          color: palette.haloColor,
           weight: 3,
           fillOpacity: 1,
         })
           .bindPopup(
             `<div style="font-family:inherit"><strong>Campus Pickup:</strong> ${escapeHtml(
               pickup.name
-            )}${pickup.address ? `<br/><span style="font-size:11px;color:#475569">${escapeHtml(pickup.address)}</span>` : ''}</div>`
+            )}${pickup.address ? `<br/><span style="font-size:11px;opacity:0.75">${escapeHtml(pickup.address)}</span>` : ''}</div>`
           )
           .addTo(map);
       }
@@ -159,15 +189,15 @@ export function LeafletMap({
       if (hasDest) {
         destMarker = L.circleMarker([dLat, dLng], {
           radius: 10,
-          fillColor: '#059669',
-          color: '#ffffff',
+          fillColor: palette.destColor,
+          color: palette.haloColor,
           weight: 3,
           fillOpacity: 1,
         })
           .bindPopup(
             `<div style="font-family:inherit"><strong>Destination:</strong> ${escapeHtml(
               destination.name
-            )}${destination.address ? `<br/><span style="font-size:11px;color:#475569">${escapeHtml(destination.address)}</span>` : ''}</div>`
+            )}${destination.address ? `<br/><span style="font-size:11px;opacity:0.75">${escapeHtml(destination.address)}</span>` : ''}</div>`
           )
           .addTo(map);
       }
@@ -180,7 +210,7 @@ export function LeafletMap({
             [pLat, pLng],
             [dLat, dLng],
           ],
-          { color: '#2563eb', weight: 3.5, dashArray: '7, 7', opacity: 0.9 }
+          { color: palette.routeColor, weight: 3.5, dashArray: '7, 7', opacity: 0.9 }
         ).addTo(map);
 
         if (distKm !== null) {
@@ -198,7 +228,6 @@ export function LeafletMap({
           { padding: [48, 48], maxZoom: 15 }
         );
 
-        // Attempt real driving route from OSRM; keep dashed line if unreachable
         try {
           const timeoutSignal = AbortSignal.timeout(3500);
           const routeRes = await fetch(
@@ -214,9 +243,9 @@ export function LeafletMap({
               const roadKm = Math.round((Number(routeData.routes[0].distance || 0) / 1000) * 10) / 10;
               const roadMin = Math.max(1, Math.round(Number(routeData.routes[0].duration || 0) / 60));
               const roadLine = L.polyline(latLngs, {
-                color: '#2563eb',
+                color: palette.routeColor,
                 weight: 4,
-                opacity: 0.9,
+                opacity: 0.95,
               }).addTo(map);
               roadLine.bindTooltip(
                 `${roadKm > 0 ? roadKm : distKm} km (~${roadMin} min)`,
@@ -226,7 +255,7 @@ export function LeafletMap({
             }
           }
         } catch {
-          // Keep great-circle dashed line cleanly on OSRM timeout/offline
+          // Keep direct great-circle line cleanly if routing service is unavailable
         }
       } else if (hasDest) {
         map.setView([dLat, dLng], 13);
@@ -248,19 +277,19 @@ export function LeafletMap({
         mapRef.current = null;
       }
     };
-  }, [landmarks, pickup, destination, interactiveDestination]);
+  }, [landmarks, pickup, destination, interactiveDestination, resolvedTheme]);
 
   return (
     <div className="relative">
       <div
         ref={containerRef}
-        className={`w-full rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xs ${
+        className={`w-full rounded-2xl border border-border bg-surface ${
           interactiveDestination ? 'cursor-crosshair' : ''
         } ${heightClass}`}
       />
       {interactiveDestination && (
-        <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[400] rounded-lg border border-slate-200/90 bg-white/92 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-xs backdrop-blur-xs">
-          Click map to pick or adjust destination
+        <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[400] rounded-lg border border-border bg-surface-elevated/95 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-xs">
+          Click map to pick destination pin
         </div>
       )}
     </div>

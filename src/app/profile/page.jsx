@@ -12,6 +12,7 @@ import { VerifiedBadge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Input, Select, Textarea } from '@/components/ui/Input.jsx';
 import { ConfirmDialog } from '@/components/ui/Modal.jsx';
+import { ThemeToggle } from '@/components/layout/ThemeToggle.jsx';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -48,8 +49,8 @@ export default function ProfilePage() {
       .catch(() => {});
   }, [user]);
 
-  if (!user) return <div className="p-8 text-sm text-slate-500">Sign in to manage your profile.</div>;
-  if (!profile) return <div className="p-8 text-sm text-slate-500">Loading profile...</div>;
+  if (!user) return <div className="mx-auto max-w-4xl px-4 py-12 text-[14px] text-muted-foreground">Sign in to manage your profile.</div>;
+  if (!profile) return <div className="mx-auto max-w-4xl px-4 py-12 text-[14px] text-muted-foreground">Loading profile...</div>;
 
   function toggleSelection(list, setList, id) {
     setList(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -88,55 +89,60 @@ export default function ProfilePage() {
     }
   }
 
-  const campusPickups = landmarks.filter((l) => l.isCampusPickup);
+  const campusPickups = landmarks.filter((l) => l.isCampusPickup && l.approvalStatus !== 'rejected' && l.approvalStatus !== 'pending');
   const destinations = landmarks.filter((l) => l.isDestination);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 space-y-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-slate-900">{profile.name}</h1>
+          <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">Profile &amp; Settings</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[28px] font-semibold tracking-[-0.6px] text-foreground">{profile.name}</h1>
             <VerifiedBadge isVerified={profile.isVerified} />
           </div>
-          <p className="mt-1 text-sm text-slate-600">{profile.email}</p>
+          <p className="mt-1 text-[14px] text-muted-foreground">{profile.email}</p>
         </div>
         {!profile.isVerified && (
           <Link
             href="/verify-email"
-            className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex min-h-9 items-center rounded-xl bg-primary px-4 py-2 text-[13px] font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
           >
-            Verify College Email
+            Verify email
           </Link>
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
-          <CardContent>
-            <p className="text-xs text-slate-500">Average Rating</p>
-            <p className="mt-1 flex items-center gap-1 text-xl font-bold text-slate-900">
-              <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
+          <CardContent className="p-5">
+            <p className="text-[12px] text-muted-foreground">Average Rating</p>
+            <p className="mt-1 flex items-center gap-1.5 text-[22px] font-semibold text-foreground tabular-nums">
+              <Star className="h-4 w-4 fill-warning text-warning" />
               {profile.ratingCount > 0 ? Number(profile.ratingAverage).toFixed(1) : 'New'}
             </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent>
-            <p className="text-xs text-slate-500">Completed Rides</p>
-            <p className="mt-1 text-xl font-bold text-slate-900">{profile.completedRidesCount || 0}</p>
+          <CardContent className="p-5">
+            <p className="text-[12px] text-muted-foreground">Completed Rides</p>
+            <p className="mt-1 text-[22px] font-semibold text-foreground tabular-nums">
+              {profile.completedRidesCount || 0}
+            </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent>
-            <p className="text-xs text-slate-500">Hosted Cancellations</p>
-            <p className="mt-1 text-xl font-bold text-slate-900">{profile.cancelledRidesCount || 0}</p>
+          <CardContent className="p-5">
+            <p className="text-[12px] text-muted-foreground">Hosted Cancellations</p>
+            <p className="mt-1 text-[22px] font-semibold text-foreground tabular-nums">
+              {profile.cancelledRidesCount || 0}
+            </p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent>
-            <p className="text-xs text-slate-500">Request Cancellations</p>
-            <p className="mt-1 text-xl font-bold text-slate-900">
+          <CardContent className="p-5">
+            <p className="text-[12px] text-muted-foreground">Request Cancellations</p>
+            <p className="mt-1 text-[22px] font-semibold text-foreground tabular-nums">
               {profile.cancelledRequestsCount || 0}
             </p>
           </CardContent>
@@ -144,15 +150,27 @@ export default function ProfilePage() {
       </div>
 
       <Card>
+        <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-[14px] font-medium text-foreground">Appearance &amp; Theme</p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
+              Choose Light, Dark, or follow your operating system theme automatically.
+            </p>
+          </div>
+          <ThemeToggle showLabels />
+        </CardContent>
+      </Card>
+
+      <Card>
         <CardHeader>
-          <CardTitle>Profile &amp; Travel Preferences</CardTitle>
+          <CardTitle>Preferences &amp; Defaults</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-5">
-            <Input label="Display Name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <Input label="Display name" value={name} onChange={(e) => setName(e.target.value)} required />
 
             <div>
-              <p className="mb-2 text-sm font-medium text-slate-700">Preferred Campus Pickup Points</p>
+              <p className="mb-2 text-[13px] font-medium text-foreground">Preferred campus pickup points</p>
               <div className="flex flex-wrap gap-2">
                 {campusPickups.map((p) => {
                   const active = preferredPickups.includes(p._id);
@@ -161,10 +179,10 @@ export default function ProfilePage() {
                       key={p._id}
                       type="button"
                       onClick={() => toggleSelection(preferredPickups, setPreferredPickups, p._id)}
-                      className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer ${
+                      className={`rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
                         active
-                          ? 'border-sky-600 bg-sky-50 text-sky-800'
-                          : 'border-slate-200 bg-white text-slate-600'
+                          ? 'border-primary-border bg-primary-subtle text-primary'
+                          : 'border-border bg-surface-secondary text-muted-foreground hover:border-border-strong hover:text-foreground'
                       }`}
                     >
                       {p.name}
@@ -175,7 +193,7 @@ export default function ProfilePage() {
             </div>
 
             <div>
-              <p className="mb-2 text-sm font-medium text-slate-700">Preferred Destinations</p>
+              <p className="mb-2 text-[13px] font-medium text-foreground">Preferred destinations</p>
               <div className="flex flex-wrap gap-2">
                 {destinations.map((d) => {
                   const active = preferredDestinations.includes(d._id);
@@ -186,10 +204,10 @@ export default function ProfilePage() {
                       onClick={() =>
                         toggleSelection(preferredDestinations, setPreferredDestinations, d._id)
                       }
-                      className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer ${
+                      className={`rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
                         active
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
-                          : 'border-slate-200 bg-white text-slate-600'
+                          ? 'border-success/50 bg-success-surface text-success'
+                          : 'border-border bg-surface-secondary text-muted-foreground hover:border-border-strong hover:text-foreground'
                       }`}
                     >
                       {d.name}
@@ -200,24 +218,26 @@ export default function ProfilePage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <label className="flex items-center gap-2 text-sm text-slate-700">
+              <label className="flex items-center gap-2 text-[13px] text-foreground">
                 <input
                   type="checkbox"
                   checked={quietRide}
                   onChange={(e) => setQuietRide(e.target.checked)}
+                  className="accent-primary"
                 />
                 Prefer quiet ride
               </label>
-              <label className="flex items-center gap-2 text-sm text-slate-700">
+              <label className="flex items-center gap-2 text-[13px] text-foreground">
                 <input
                   type="checkbox"
                   checked={luggageFlexible}
                   onChange={(e) => setLuggageFlexible(e.target.checked)}
+                  className="accent-primary"
                 />
                 Luggage-friendly
               </label>
               <Select
-                label="Co-Rider Preference"
+                label="Co-rider preference"
                 value={genderPreference}
                 onChange={(e) => setGenderPreference(e.target.value)}
               >
@@ -227,18 +247,18 @@ export default function ProfilePage() {
             </div>
 
             <Textarea
-              label="Travel Bio / Notes"
+              label="Travel bio / notes"
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <Button type="button" variant="danger" size="sm" onClick={() => setDeactivateOpen(true)}>
-                Deactivate Account
+                Deactivate account
               </Button>
               <Button type="submit" loading={saving}>
-                Save Preferences
+                Save preferences
               </Button>
             </div>
           </form>

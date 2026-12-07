@@ -1,21 +1,140 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #f8fafc;
-  --foreground: #09090b;
+  /* CoRoute Light Mode Tokens (Uber-clean contrast + BlaBlaCar mobility warmth) */
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --surface: #f7f8fa;
+  --surface-secondary: #eef1f5;
+  --surface-elevated: #ffffff;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --muted: #64748b;
+  --muted-foreground: #475569;
+
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-foreground: #ffffff;
+  --primary-subtle: #f0fdfa;
+  --primary-border: #99f6e4;
+
+  --success: #059669;
+  --success-surface: #ecfdf5;
+  --success-foreground: #065f46;
+
+  --warning: #d97706;
+  --warning-surface: #fffbeb;
+  --warning-foreground: #92400e;
+
+  --destructive: #dc2626;
+  --destructive-surface: #fef2f2;
+  --destructive-foreground: #991b1b;
+
+  --info: #0284c7;
+  --info-surface: #f0f9ff;
+  --info-foreground: #075985;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  color-scheme: light;
+}
+
+:root.dark {
+  /* CoRoute Dark Mode Tokens (Refined layered charcoal surfaces) */
+  --background: #0c0f14;
+  --foreground: #f1f5f9;
+  --surface: #131720;
+  --surface-secondary: #1b212d;
+  --surface-elevated: #1e2532;
+  --border: #252c3b;
+  --border-strong: #364154;
+  --muted: #94a3b8;
+  --muted-foreground: #cbd5e1;
+
+  --primary: #14b8a6;
+  --primary-hover: #2dd4bf;
+  --primary-foreground: #04211f;
+  --primary-subtle: #0d2625;
+  --primary-border: #115e59;
+
+  --success: #34d399;
+  --success-surface: #0b261c;
+  --success-foreground: #6ee7b7;
+
+  --warning: #fbbf24;
+  --warning-surface: #261c0b;
+  --warning-foreground: #fde68a;
+
+  --destructive: #f87171;
+  --destructive-surface: #2a1215;
+  --destructive-foreground: #fecaca;
+
+  --info: #38bdf8;
+  --info-surface: #0d2231;
+  --info-foreground: #bae6fd;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.48);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-primary-border: var(--primary-border);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info: var(--info);
+  --color-info-surface: var(--info-surface);
+  --color-info-foreground: var(--info-foreground);
 }
 
 html {
   scroll-behavior: smooth;
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+select option,
+select optgroup {
+  background-color: var(--surface-elevated);
+  color: var(--foreground);
 }
 
 /* Prevent horizontal overflow across mobile viewports */
@@ -24,8 +143,62 @@ body {
   overflow-x: clip;
 }
 
-/* Leaflet container z-index containment so modals/navbars/popovers stay above map controls */
+/* Semantic scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+/* Leaflet map theme adaptation */
 .leaflet-container {
   z-index: 1;
+  background-color: var(--surface) !important;
+  color: var(--foreground);
   font-family: inherit;
+}
+
+:root.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background-color: var(--surface-elevated) !important;
+  color: var(--foreground) !important;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md) !important;
+}
+
+.leaflet-popup-close-button {
+  color: var(--muted) !important;
+}
+
+.leaflet-control-zoom a {
+  background-color: var(--surface-elevated) !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: var(--surface-secondary) !important;
+}
+
+.leaflet-control-attribution {
+  background-color: var(--surface-elevated) !important;
+  color: var(--muted) !important;
+  border-top: 1px solid var(--border);
+  opacity: 0.9;
+}
+
+.leaflet-control-attribution a {
+  color: var(--muted-foreground) !important;
 }

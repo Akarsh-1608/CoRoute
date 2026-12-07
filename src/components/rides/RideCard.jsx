@@ -19,8 +19,10 @@ export function RideCard({ ride }) {
   const dest = ride.destinationLandmarkId || {};
   const pickupName = pickup.name || 'Departure Point';
   const destName = ride.destinationName || dest.name || 'Destination';
-  const destLat = ride.destinationLatitude ?? dest.latitude ?? ride.destinationCoordinates?.latitude ?? null;
-  const destLng = ride.destinationLongitude ?? dest.longitude ?? ride.destinationCoordinates?.longitude ?? null;
+  const destLat =
+    ride.destinationLatitude ?? dest.latitude ?? ride.destinationCoordinates?.latitude ?? null;
+  const destLng =
+    ride.destinationLongitude ?? dest.longitude ?? ride.destinationCoordinates?.longitude ?? null;
   const host = ride.host || ride.hostId || {};
   const match = ride.match;
   const estWithYou = ride.estimatedFareWithYou;
@@ -42,17 +44,17 @@ export function RideCard({ ride }) {
   };
 
   return (
-    <Card className="group flex flex-col justify-between transition-all duration-150 hover:border-slate-300 hover:shadow-md">
+    <Card className="group flex flex-col justify-between transition-all duration-150 hover:border-border-strong hover:shadow-[var(--shadow-md)]">
       <div className="p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <span className="inline-block h-2 w-2 rounded-full bg-blue-600 shrink-0" />
-              <span className="truncate text-slate-700">{pickupName}</span>
+            <div className="flex items-center gap-2 text-xs font-medium text-muted">
+              <span className="inline-block h-2 w-2 rounded-full bg-primary shrink-0" />
+              <span className="truncate text-muted-foreground">{pickupName}</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full bg-emerald-600 shrink-0" />
-              <h3 className="truncate text-base font-semibold tracking-tight text-slate-950">
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-2 w-2 rounded-full bg-info shrink-0" />
+              <h3 className="truncate text-base font-semibold tracking-tight text-foreground">
                 {destName}
               </h3>
             </div>
@@ -60,7 +62,7 @@ export function RideCard({ ride }) {
 
           <div className="flex flex-col items-end gap-1.5 shrink-0">
             {match && (
-              <Badge tone="sky" className="font-semibold">
+              <Badge tone="sky">
                 <Sparkles className="h-3 w-3" />
                 {Math.round(match.finalScore)}% Match
               </Badge>
@@ -71,50 +73,50 @@ export function RideCard({ ride }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs font-medium text-slate-600 tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs font-medium text-muted tabular-nums">
           <span className="inline-flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+            <Calendar className="h-3.5 w-3.5" />
             {ride.departureDate}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-slate-400" />
+            <Clock className="h-3.5 w-3.5" />
             {ride.departureTime}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-slate-400" />
-            {ride.availableSeats}/{ride.totalSeats} left
+            <Users className="h-3.5 w-3.5" />
+            {ride.availableSeats}/{ride.totalSeats} seats left
           </span>
           {routeDistanceKm !== null && (
-            <span className="inline-flex items-center gap-1.5 text-slate-700">
-              <Route className="h-3.5 w-3.5 text-blue-600" />
+            <span className="inline-flex items-center gap-1.5 text-foreground">
+              <Route className="h-3.5 w-3.5 text-primary" />
               {routeDistanceKm} km{travelDuration ? ` • ${travelDuration.label}` : ''}
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3.5">
           <div>
-            <p className="text-[11px] font-medium text-slate-500">Est. fare / person</p>
-            <p className="text-lg font-bold tracking-tight text-slate-950 tabular-nums">
+            <p className="text-[11px] font-medium text-muted">Est. fare / person</p>
+            <p className="text-lg font-bold tracking-tight text-foreground tabular-nums">
               {estWithYou?.formattedPerPerson ||
                 currentSplit?.formattedPerPerson ||
                 `₹${ride.totalEstimatedFare}`}
             </p>
-            <p className="text-[11px] text-slate-500 tabular-nums">
-              Total {currentSplit?.formattedTotal || `₹${ride.totalEstimatedFare}`} • Est. split
+            <p className="text-[11px] text-muted tabular-nums">
+              Total {currentSplit?.formattedTotal || `₹${ride.totalEstimatedFare}`} • Split est.
             </p>
           </div>
 
           <div className="text-right">
             <div className="flex items-center justify-end gap-1.5">
-              <span className="text-sm font-medium text-slate-900">
+              <span className="text-sm font-medium text-foreground">
                 {host.name || 'Student Host'}
               </span>
               <VerifiedBadge isVerified={host.isVerified} />
             </div>
-            <div className="mt-1 flex items-center justify-end gap-2 text-xs text-slate-500 tabular-nums">
-              <span className="inline-flex items-center gap-0.5 font-medium text-amber-600">
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+            <div className="mt-1 flex items-center justify-end gap-2 text-xs text-muted tabular-nums">
+              <span className="inline-flex items-center gap-0.5 font-medium text-warning-foreground">
+                <Star className="h-3.5 w-3.5 fill-warning text-warning" />
                 {host.ratingCount > 0 ? Number(host.ratingAverage).toFixed(1) : 'New'}
               </span>
               <span>• {host.completedRidesCount || 0} trips</span>
@@ -123,53 +125,53 @@ export function RideCard({ ride }) {
         </div>
 
         {match && (
-          <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3 space-y-2">
+          <div className="rounded-xl border border-primary-border bg-primary-subtle p-3 space-y-2">
             <div className="grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
-              <div className="rounded-lg border border-blue-100/80 bg-white px-2 py-1.5">
-                <div className="text-[10px] font-medium text-slate-500">Dest (50%)</div>
-                <div className="font-semibold text-slate-900">
+              <div className="rounded-lg border border-border bg-surface-elevated px-2 py-1.5">
+                <div className="text-[10px] text-muted">Dest (50%)</div>
+                <div className="font-semibold text-foreground">
                   {match.componentScores?.destinationScore ?? 0}/100
                 </div>
               </div>
-              <div className="rounded-lg border border-blue-100/80 bg-white px-2 py-1.5">
-                <div className="text-[10px] font-medium text-slate-500">Time (30%)</div>
-                <div className="font-semibold text-slate-900">
+              <div className="rounded-lg border border-border bg-surface-elevated px-2 py-1.5">
+                <div className="text-[10px] text-muted">Time (30%)</div>
+                <div className="font-semibold text-foreground">
                   {match.componentScores?.timeScore ?? 0}/100
                 </div>
               </div>
-              <div className="rounded-lg border border-blue-100/80 bg-white px-2 py-1.5">
-                <div className="text-[10px] font-medium text-slate-500">Pickup (20%)</div>
-                <div className="font-semibold text-slate-900">
+              <div className="rounded-lg border border-border bg-surface-elevated px-2 py-1.5">
+                <div className="text-[10px] text-muted">Pickup (20%)</div>
+                <div className="font-semibold text-foreground">
                   {match.componentScores?.pickupScore ?? 0}/100
                 </div>
               </div>
             </div>
-            <p className="text-[11px] text-slate-600 leading-relaxed">{match.explanation}</p>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">{match.explanation}</p>
           </div>
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 bg-slate-50/40 rounded-b-2xl">
-        <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 truncate">
+      <div className="flex items-center justify-between border-t border-border bg-surface px-5 py-3 rounded-b-2xl">
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted truncate">
           {ride.vehicleInfo?.makeModel ? (
             <>
-              <Car className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+              <Car className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
                 {ride.vehicleInfo.makeModel} ({ride.vehicleInfo.vehicleType})
               </span>
             </>
           ) : (
             <>
-              <Navigation className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+              <Navigation className="h-3.5 w-3.5 shrink-0" />
               <span>Shared Ride</span>
             </>
           )}
         </span>
         <Link
           href={`/rides/${ride.id || ride._id}`}
-          className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 shrink-0"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover shrink-0"
         >
-          View Route
+          View route
           <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
         </Link>
       </div>

@@ -13,7 +13,7 @@ export function PasswordInput({ label, error, hint, className = '', id, ...props
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={inputId} className="block text-xs font-medium text-slate-600">
+        <label htmlFor={inputId} className="block text-xs font-medium text-muted-foreground">
           {label}
         </label>
       )}
@@ -21,8 +21,8 @@ export function PasswordInput({ label, error, hint, className = '', id, ...props
         <input
           id={inputId}
           type={visible ? 'text' : 'password'}
-          className={`w-full rounded-xl border border-slate-200 bg-white py-2 pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-all hover:border-slate-300 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15 disabled:bg-slate-50 ${
-            error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15' : ''
+          className={`w-full min-h-[42px] rounded-xl border border-border bg-surface-elevated py-2 pl-3.5 pr-10 text-sm text-foreground placeholder:text-muted transition-colors hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50 ${
+            error ? 'border-destructive focus:border-destructive focus:ring-destructive/25' : ''
           } ${className}`}
           {...props}
         />
@@ -31,13 +31,13 @@ export function PasswordInput({ label, error, hint, className = '', id, ...props
           onClick={() => setVisible((prev) => !prev)}
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
-          className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 transition-colors hover:text-slate-700 focus-visible:text-blue-600 focus-visible:outline-none cursor-pointer"
+          className="absolute inset-y-0 right-0 flex items-center px-3 text-muted transition-colors hover:text-foreground focus-visible:text-primary focus-visible:outline-none cursor-pointer"
         >
           {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
       </div>
-      {hint && !error && <p className="text-xs text-slate-500">{hint}</p>}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {hint && !error && <p className="text-xs text-muted">{hint}</p>}
+      {error && <p className="text-xs text-destructive-foreground">{error}</p>}
     </div>
   );
 }

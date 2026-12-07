@@ -1,7 +1,11 @@
-export function Card({ children, className = '', ...props }) {
+export function Card({ children, featured = false, className = '', ...props }) {
   return (
     <div
-      className={`rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${className}`}
+      className={`rounded-2xl border transition-colors ${
+        featured
+          ? 'border-primary/40 bg-surface-elevated shadow-sm'
+          : 'border-border bg-surface-elevated shadow-[var(--shadow-sm)]'
+      } ${className}`}
       {...props}
     >
       {children}
@@ -10,12 +14,12 @@ export function Card({ children, className = '', ...props }) {
 }
 
 export function CardHeader({ children, className = '' }) {
-  return <div className={`border-b border-slate-100 px-5 py-4 ${className}`}>{children}</div>;
+  return <div className={`border-b border-border px-5 py-4 ${className}`}>{children}</div>;
 }
 
 export function CardTitle({ children, className = '' }) {
   return (
-    <h3 className={`text-base font-semibold tracking-tight text-slate-900 ${className}`}>
+    <h3 className={`text-base font-semibold tracking-tight text-foreground ${className}`}>
       {children}
     </h3>
   );

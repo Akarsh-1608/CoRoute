@@ -64,7 +64,9 @@ export function handleApiError(err) {
 
   if (
     err?.name === 'MongooseServerSelectionError' ||
-    err?.name === 'MongoServerSelectionError'
+    err?.name === 'MongoServerSelectionError' ||
+    err?.syscall === 'querySrv' ||
+    (err?.code === 'ENOTFOUND' && String(err?.hostname || '').includes('mongodb'))
   ) {
     return fail(
       'Database connection unavailable. Verify your MongoDB Atlas cluster is active and your current IP is whitelisted.',

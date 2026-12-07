@@ -2,17 +2,17 @@ import { ShieldCheck } from 'lucide-react';
 
 export function Badge({ children, tone = 'slate', className = '' }) {
   const tones = {
-    slate: 'bg-slate-100/80 text-slate-700 border-slate-200/80',
-    sky: 'bg-blue-50 text-blue-700 border-blue-200/80',
-    emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
-    amber: 'bg-amber-50 text-amber-800 border-amber-200/80',
-    rose: 'bg-rose-50 text-rose-700 border-rose-200/80',
-    indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
+    slate: 'bg-surface-secondary text-muted-foreground border-border',
+    sky: 'bg-primary-subtle text-primary border-primary-border',
+    emerald: 'bg-success-surface text-success-foreground border-success/30',
+    amber: 'bg-warning-surface text-warning-foreground border-warning/30',
+    rose: 'bg-destructive-surface text-destructive-foreground border-destructive/30',
+    indigo: 'bg-info-surface text-info-foreground border-info/30',
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tabular-nums ${
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums ${
         tones[tone] || tones.slate
       } ${className}`}
     >
@@ -27,7 +27,7 @@ export function VerifiedBadge({ isVerified }) {
   }
   return (
     <Badge tone="emerald">
-      <ShieldCheck className="h-3 w-3" />
+      <ShieldCheck className="h-3 w-3 text-success" />
       Verified
     </Badge>
   );

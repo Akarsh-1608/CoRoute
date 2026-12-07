@@ -126,13 +126,17 @@ export default function AdminDashboardPage() {
     }
   }
 
-  if (authLoading) return <div className="p-8 text-sm text-slate-500">Loading...</div>;
+  if (authLoading) return <div className="mx-auto max-w-[1280px] px-4 py-12 text-[14px] text-muted-foreground">Loading...</div>;
   if (!user || user.role !== 'admin') {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-2">
-        <Shield className="mx-auto h-10 w-10 text-rose-500" />
-        <h1 className="text-xl font-bold text-slate-900">Administrator Access Required</h1>
-        <p className="text-sm text-slate-600">Sign in with an administrator account to view platform analytics and moderation controls.</p>
+      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-3">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-destructive/30 bg-destructive-surface text-destructive">
+          <Shield className="h-5 w-5" />
+        </div>
+        <h1 className="text-[22px] font-medium text-foreground">Administrator access required</h1>
+        <p className="text-[14px] text-muted-foreground">
+          Sign in with an administrator account to view platform analytics, approve pickup points, and moderate accounts.
+        </p>
       </div>
     );
   }
@@ -144,12 +148,17 @@ export default function AdminDashboardPage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 space-y-6 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1280px] px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Admin Analytics &amp; Moderation</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Real-time MongoDB aggregations, landmark governance, moderation queue, and audit trail.
+          <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">
+            Governance &amp; Operations
+          </p>
+          <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.6px] text-foreground">
+            Admin dashboard &amp; moderation
+          </h1>
+          <p className="mt-1 text-[14px] text-muted-foreground">
+            Campus pickup approval queue, ride telemetry, moderation reports, and account controls.
           </p>
         </div>
 
@@ -173,9 +182,9 @@ export default function AdminDashboardPage() {
           { label: 'Open Reports', val: m.openReportsCount },
         ].map((kpi) => (
           <Card key={kpi.label}>
-            <CardContent>
-              <p className="text-xs text-slate-500">{kpi.label}</p>
-              <p className="mt-1 text-xl font-bold text-slate-900">{kpi.val ?? 0}</p>
+            <CardContent className="p-4">
+              <p className="text-[12px] text-muted-foreground">{kpi.label}</p>
+              <p className="mt-1 text-[20px] font-semibold text-foreground tabular-nums">{kpi.val ?? 0}</p>
             </CardContent>
           </Card>
         ))}
@@ -188,14 +197,14 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {(overview?.charts?.ridesByStatus || []).map((row) => (
-              <div key={row.status} className="space-y-1">
-                <div className="flex justify-between text-xs font-medium">
-                  <span className="capitalize text-slate-700">{row.status}</span>
-                  <span>{row.count}</span>
+              <div key={row.status} className="space-y-1.5">
+                <div className="flex justify-between text-[12px] font-medium">
+                  <span className="capitalize text-foreground/85">{row.status}</span>
+                  <span className="text-foreground tabular-nums">{row.count}</span>
                 </div>
-                <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                <div className="h-2 rounded-full bg-surface-secondary overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-sky-600"
+                    className="h-full rounded-full bg-primary"
                     style={{ width: `${Math.round((row.count / maxStatusCount) * 100)}%` }}
                   />
                 </div>
@@ -210,22 +219,22 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent className="space-y-3 max-h-80 overflow-y-auto">
             {reports.length === 0 ? (
-              <p className="text-sm text-slate-500">No reports submitted.</p>
+              <p className="text-[14px] text-muted-foreground">No reports submitted.</p>
             ) : (
               reports.map((rep) => (
-                <div key={rep.id} className="rounded-lg border border-slate-200 p-3 text-xs space-y-2">
+                <div key={rep.id} className="rounded-xl border border-border bg-surface-secondary p-3 text-[12px] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-medium text-foreground">
                       {rep.targetType.toUpperCase()} • {rep.reasonCategory}
                     </span>
                     <Badge tone={rep.status === 'open' ? 'rose' : 'slate'}>{rep.status}</Badge>
                   </div>
-                  <p className="text-slate-600">{rep.description}</p>
+                  <p className="text-foreground/85">{rep.description}</p>
                   <div className="flex gap-2">
                     <Button size="sm" variant="emerald" onClick={() => handleReportAction(rep.id, 'resolved')}>
                       Resolve
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleReportAction(rep.id, 'dismissed')}>
+                    <Button size="sm" variant="secondary" onClick={() => handleReportAction(rep.id, 'dismissed')}>
                       Dismiss
                     </Button>
                   </div>
@@ -240,12 +249,12 @@ export default function AdminDashboardPage() {
         <Card>
           <CardHeader className="space-y-1">
             <CardTitle>Campus Pickup Points Approval Queue</CardTitle>
-            <p className="text-xs text-slate-500">
-              Only campus pickup points require admin approval. User destinations are never queued here.
+            <p className="text-[12px] text-muted-foreground">
+              Only campus pickup points require admin approval. Student destinations never enter this queue.
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
-            <form onSubmit={handleAddPickupPoint} className="grid gap-2 sm:grid-cols-2 border-b border-slate-100 pb-4">
+            <form onSubmit={handleAddPickupPoint} className="grid gap-2.5 sm:grid-cols-2 border-b border-border pb-4">
               <Input
                 placeholder="Campus pickup name (e.g. Gate 2 Bus Stop)"
                 required
@@ -278,12 +287,12 @@ export default function AdminDashboardPage() {
               />
               <div className="flex items-center justify-end">
                 <Button type="submit" size="sm">
-                  Add Approved Pickup
+                  Add approved pickup
                 </Button>
               </div>
             </form>
 
-            <div className="flex flex-wrap gap-1.5 text-xs">
+            <div className="flex flex-wrap gap-1.5 text-[12px]">
               {[
                 { key: 'all', label: `All (${pickupCounts.total || pickupPoints.length})` },
                 { key: 'pending', label: `Pending (${pickupCounts.pending || 0})` },
@@ -294,10 +303,10 @@ export default function AdminDashboardPage() {
                   key={tab.key}
                   type="button"
                   onClick={() => setPickupFilter(tab.key)}
-                  className={`rounded-full px-2.5 py-1 font-medium cursor-pointer ${
+                  className={`rounded-full border px-3 py-1 font-medium transition-colors cursor-pointer ${
                     pickupFilter === tab.key
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'border-border-strong bg-surface-elevated text-foreground'
+                      : 'border-transparent bg-surface-secondary text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {tab.label}
@@ -311,7 +320,7 @@ export default function AdminDashboardPage() {
                 .map((lm) => (
                   <div
                     key={lm._id}
-                    className="rounded-lg border border-slate-200 px-3 py-2 text-xs space-y-2"
+                    className="rounded-xl border border-border bg-surface-secondary px-3 py-2.5 text-[12px] space-y-2"
                   >
                     {editingPickup?.id === String(lm._id) ? (
                       <div className="grid gap-2 sm:grid-cols-2">
@@ -354,7 +363,7 @@ export default function AdminDashboardPage() {
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
                             size="sm"
-                            variant="outline"
+                            variant="secondary"
                             onClick={() => setEditingPickup(null)}
                           >
                             Cancel
@@ -381,8 +390,8 @@ export default function AdminDashboardPage() {
                     ) : (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <span className="font-semibold text-slate-900">{lm.name}</span>
-                          <span className="ml-2 text-slate-500">({lm.category})</span>
+                          <span className="font-medium text-foreground">{lm.name}</span>
+                          <span className="ml-2 text-muted-foreground">({lm.category})</span>
                           <div className="mt-1 flex flex-wrap gap-1.5">
                             <Badge
                               tone={
@@ -419,7 +428,7 @@ export default function AdminDashboardPage() {
                           )}
                           <Button
                             size="sm"
-                            variant="outline"
+                            variant="secondary"
                             onClick={() =>
                               setEditingPickup({
                                 id: String(lm._id),
@@ -435,7 +444,7 @@ export default function AdminDashboardPage() {
                           </Button>
                           <Button
                             size="sm"
-                            variant="outline"
+                            variant="secondary"
                             onClick={() =>
                               handlePickupAction(lm._id, {
                                 action: lm.isActive ? 'deactivate' : 'activate',
@@ -461,19 +470,19 @@ export default function AdminDashboardPage() {
             {users.map((u) => (
               <div
                 key={u.id}
-                className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary px-3 py-2.5 text-[12px]"
               >
-                <div>
-                  <p className="font-semibold text-slate-900">
-                    {u.name} ({u.role})
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-foreground">
+                    {u.name} <span className="text-muted-foreground">({u.role})</span>
                   </p>
-                  <p className="text-slate-500">
-                    {u.email} • Status: {u.accountStatus} • {u.isVerified ? 'Verified' : 'Unverified'}
+                  <p className="truncate text-muted-foreground">
+                    {u.email} • {u.accountStatus} • {u.isVerified ? 'Verified' : 'Unverified'}
                   </p>
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex gap-1.5 shrink-0">
                   {!u.isVerified && (
-                    <Button size="sm" variant="outline" onClick={() => handleUserAction(u.id, 'verify')}>
+                    <Button size="sm" variant="secondary" onClick={() => handleUserAction(u.id, 'verify')}>
                       Verify
                     </Button>
                   )}
@@ -498,11 +507,12 @@ export default function AdminDashboardPage() {
           <CardHeader>
             <CardTitle>Recent Ride &amp; Booking Activity</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2 max-h-72 overflow-y-auto text-xs">
+          <CardContent className="space-y-2 max-h-72 overflow-y-auto text-[12px]">
             {(activity.recentRides || []).map((r) => (
-              <div key={r.id} className="flex justify-between rounded border border-slate-200 p-2">
-                <span>
-                  {r.pickupLandmarkId?.name} → {r.destinationName || r.destinationLandmarkId?.name} (Host: {r.hostId?.name})
+              <div key={r.id} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary p-2.5">
+                <span className="truncate text-foreground/85">
+                  {r.pickupLandmarkId?.name} → {r.destinationName || r.destinationLandmarkId?.name}{' '}
+                  <span className="text-muted-foreground">(Host: {r.hostId?.name})</span>
                 </span>
                 <Badge tone="slate">{r.status}</Badge>
               </div>
@@ -512,18 +522,18 @@ export default function AdminDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Audit Logs (Sanitized)</CardTitle>
+            <CardTitle>Audit Logs</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2 max-h-72 overflow-y-auto text-xs">
+          <CardContent className="space-y-2 max-h-72 overflow-y-auto text-[12px]">
             {auditLogs.map((log) => (
-              <div key={log.id} className="rounded border border-slate-200 p-2">
-                <div className="flex justify-between font-semibold text-slate-800">
-                  <span>{log.action}</span>
-                  <span className="text-slate-400">
+              <div key={log.id} className="rounded-xl border border-border bg-surface-secondary p-2.5">
+                <div className="flex justify-between font-medium text-foreground">
+                  <span className="font-mono text-[11px]">{log.action}</span>
+                  <span className="text-muted-foreground tabular-nums">
                     {new Date(log.createdAt).toLocaleString()}
                   </span>
                 </div>
-                <p className="text-slate-500">
+                <p className="mt-0.5 text-muted-foreground">
                   Actor: {log.actorId?.name || 'System'} • Entity: {log.entityType} ({log.entityId})
                 </p>
               </div>

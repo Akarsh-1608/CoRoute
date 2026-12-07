@@ -22,7 +22,7 @@ export default function AcceptInvitePage() {
     try {
       const data = await apiFetch(`/api/invites/${token}/join`, { method: 'POST' });
       if (data.joined && data.groupId) {
-        toast({ title: 'Joined ride group!', type: 'success' });
+        toast({ title: 'Joined ride group', type: 'success' });
         router.push(`/groups/${data.groupId}`);
       } else {
         toast({
@@ -40,30 +40,30 @@ export default function AcceptInvitePage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-16">
+    <div className="mx-auto flex min-h-[calc(100vh-14rem)] max-w-md flex-col justify-center px-4 py-12">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Link2 className="h-5 w-5 text-sky-600" />
-            Ride Group Invitation
+            <Link2 className="h-4.5 w-4.5 text-primary" />
+            Ride group invitation
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-slate-600">
-            Group details remain private until your verified student account joins or receives host approval.
+          <p className="text-sm text-muted">
+            Group details remain private until your verified account joins or receives host approval.
           </p>
           {authLoading ? (
-            <p className="text-sm text-slate-500">Checking session...</p>
+            <p className="text-sm text-muted">Checking session...</p>
           ) : !user ? (
             <Link
               href="/login"
-              className="block w-full rounded-lg bg-sky-600 py-2.5 text-center text-sm font-medium text-white"
+              className="flex min-h-10 w-full items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
             >
-              Sign in to Accept Invite
+              Sign in to accept invite
             </Link>
           ) : (
             <Button onClick={handleJoin} loading={joining} className="w-full">
-              Validate &amp; Request Seat
+              Validate &amp; request seat
             </Button>
           )}
         </CardContent>

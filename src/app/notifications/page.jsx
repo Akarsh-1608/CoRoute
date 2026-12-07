@@ -47,35 +47,38 @@ export default function NotificationsPage() {
     }
   }
 
-  if (!user) return <div className="p-8 text-sm text-slate-500">Sign in to view notifications.</div>;
+  if (!user) return <div className="mx-auto max-w-4xl px-4 py-12 text-[14px] text-muted-foreground">Sign in to view notifications.</div>;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 space-y-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Notification Center</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">Activity Feed</p>
+          <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.6px] text-foreground">
+            Notification center
+          </h1>
+          <p className="mt-1 text-[14px] text-muted-foreground">
             Seat approvals, waitlist updates, ride changes, group messages, and departure reminders.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Button
-            variant={unreadOnly ? 'primary' : 'outline'}
+            variant={unreadOnly ? 'primary' : 'secondary'}
             size="sm"
             onClick={() => setUnreadOnly((u) => !u)}
           >
-            {unreadOnly ? 'Showing Unread' : 'Filter Unread'}
+            {unreadOnly ? 'Showing unread' : 'Filter unread'}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => markRead(null)}>
+          <Button variant="secondary" size="sm" onClick={() => markRead(null)}>
             <CheckCheck className="h-4 w-4" />
-            Mark All Read
+            Mark all read
           </Button>
         </div>
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading notifications...</p>
+        <p className="text-[14px] text-muted-foreground">Loading notifications...</p>
       ) : notifications.length === 0 ? (
         <EmptyState
           icon={Bell}
@@ -87,16 +90,17 @@ export default function NotificationsPage() {
           {notifications.map((n) => (
             <Card
               key={n.id}
-              className={n.isRead ? 'bg-white' : 'border-sky-200 bg-sky-50/40'}
+              featured={!n.isRead}
+              className={!n.isRead ? 'border-primary-border' : ''}
             >
               <CardContent className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm text-slate-900">{n.title}</span>
+                    <span className="font-medium text-[14px] text-foreground">{n.title}</span>
                     {!n.isRead && <Badge tone="sky">Unread</Badge>}
                   </div>
-                  <p className="text-sm text-slate-600">{n.body}</p>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[14px] text-foreground/85">{n.body}</p>
+                  <p className="text-[11px] text-muted-foreground tabular-nums">
                     {new Date(n.createdAt).toLocaleString()}
                   </p>
                 </div>
@@ -105,21 +109,21 @@ export default function NotificationsPage() {
                   {n.relatedGroupId ? (
                     <Link
                       href={`/groups/${n.relatedGroupId}`}
-                      className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
+                      className="inline-flex min-h-8 items-center rounded-lg border border-border bg-surface-secondary px-3 py-1.5 text-[12px] font-medium text-foreground hover:border-border-strong hover:bg-surface-elevated transition-colors"
                     >
-                      Open Group
+                      Open group
                     </Link>
                   ) : n.relatedRideId ? (
                     <Link
                       href={`/rides/${n.relatedRideId}`}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+                      className="inline-flex min-h-8 items-center rounded-lg border border-border bg-surface-secondary px-3 py-1.5 text-[12px] font-medium text-foreground hover:border-border-strong hover:bg-surface-elevated transition-colors"
                     >
-                      View Ride
+                      View ride
                     </Link>
                   ) : null}
                   {!n.isRead && (
                     <Button variant="ghost" size="sm" onClick={() => markRead(n.id)}>
-                      Mark Read
+                      Mark read
                     </Button>
                   )}
                 </div>

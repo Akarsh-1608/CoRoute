@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { apiFetch } from '@/lib/apiClient.js';
 import { useToast } from '@/components/ui/ToastProvider.jsx';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card.jsx';
@@ -63,13 +64,20 @@ function ForgotPasswordForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{step === 'request' ? 'Forgot Password' : 'Reset Your Password'}</CardTitle>
+        <CardTitle className="text-xl">
+          {step === 'request' ? 'Reset your password' : 'Set a new password'}
+        </CardTitle>
+        <p className="mt-1 text-sm text-muted">
+          {step === 'request'
+            ? 'Enter your registered email address to receive a password reset token.'
+            : 'Enter your reset token and choose a new password.'}
+        </p>
       </CardHeader>
       <CardContent>
         {step === 'request' ? (
           <form onSubmit={requestReset} className="space-y-4">
             <Input
-              label="Email Address"
+              label="Email address"
               type="email"
               required
               value={email}
@@ -77,31 +85,36 @@ function ForgotPasswordForm() {
               placeholder="you@example.com"
             />
             <Button type="submit" loading={loading} className="w-full">
-              Send Reset Token
+              Send reset token
             </Button>
+            <p className="text-center text-xs text-muted">
+              <Link href="/login" className="font-medium text-primary hover:underline">
+                Back to sign in
+              </Link>
+            </p>
           </form>
         ) : (
           <form onSubmit={submitReset} className="space-y-4">
             {devToken && (
-              <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900">
-                Dev reset token generated automatically because email SMTP is not configured.
+              <div className="rounded-xl border border-info/30 bg-info-surface p-3 text-xs text-info-foreground">
+                Development reset token prefilled because outbound SMTP is not configured.
               </div>
             )}
             <Input
-              label="Reset Token"
+              label="Reset token"
               required
               value={token}
               onChange={(e) => setToken(e.target.value)}
             />
             <PasswordInput
-              label="New Password"
+              label="New password"
               required
               minLength={8}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
             <Button type="submit" loading={loading} className="w-full">
-              Update Password
+              Update password
             </Button>
           </form>
         )}
@@ -112,8 +125,8 @@ function ForgotPasswordForm() {
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="mx-auto max-w-md px-4 py-14">
-      <Suspense fallback={<p className="text-sm text-slate-500">Loading...</p>}>
+    <div className="mx-auto flex min-h-[calc(100vh-14rem)] max-w-md flex-col justify-center px-4 py-12">
+      <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
         <ForgotPasswordForm />
       </Suspense>
     </div>

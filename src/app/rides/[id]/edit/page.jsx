@@ -72,7 +72,7 @@ export default function EditRidePage() {
       .catch((err) => toast({ title: 'Could not load ride', message: err.message, type: 'error' }));
   }, [id, toast]);
 
-  if (!form) return <div className="p-8 text-sm text-slate-500">Loading ride editor...</div>;
+  if (!form) return <div className="mx-auto max-w-2xl px-4 py-12 text-[14px] text-muted-foreground">Loading ride editor...</div>;
 
   async function handleMapPickDestination(lat, lng) {
     const coordName = `Pinned Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;

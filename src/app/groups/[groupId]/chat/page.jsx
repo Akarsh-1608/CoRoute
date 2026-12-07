@@ -10,15 +10,17 @@ export default function DedicatedGroupChatPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 space-y-4 sm:px-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={`/groups/${groupId}`}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-700 hover:underline"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Ride Group
+          Back to ride group
         </Link>
-        <h1 className="text-lg font-bold text-slate-900">Group Coordination Chat</h1>
+        <h1 className="text-[18px] font-medium tracking-[-0.2px] text-foreground">
+          Group Coordination Chat
+        </h1>
       </div>
 
       <GroupChatPanel groupId={groupId} />

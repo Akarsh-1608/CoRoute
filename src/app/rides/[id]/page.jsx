@@ -105,8 +105,8 @@ export default function RideDetailPage() {
     }
   }
 
-  if (loading) return <div className="p-8 text-sm text-slate-500">Loading ride details...</div>;
-  if (!ride) return <div className="p-8 text-sm text-slate-500">Ride not found.</div>;
+  if (loading) return <div className="mx-auto max-w-5xl px-4 py-12 text-[14px] text-muted-foreground">Loading ride details...</div>;
+  if (!ride) return <div className="mx-auto max-w-5xl px-4 py-12 text-[14px] text-muted-foreground">Ride not found.</div>;
 
   const isHost = user && String(user.id) === String(ride.host?.id);
   const destName = ride.destinationName || ride.destinationLandmarkId?.name || 'Destination';
@@ -143,18 +143,21 @@ export default function RideDetailPage() {
   const travelDuration = estimateTravelDuration(routeDistanceKm);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 space-y-6 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1280px] px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-sm text-sky-700 font-medium">
-            <MapPin className="h-4 w-4" />
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-foreground">
+            <MapPin className="h-3.5 w-3.5 text-primary" />
             <span>{ride.pickupLandmarkId?.name}</span>
-            <span>→</span>
-            <span>{destName}</span>
+            <span className="text-muted">→</span>
+            <span className="text-success">{destName}</span>
           </div>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
+          <h1 className="text-[28px] font-semibold tracking-[-0.6px] text-foreground">
             Ride to {destName}
           </h1>
+          {ride.destinationAddress && (
+            <p className="text-[13px] text-muted-foreground">{ride.destinationAddress}</p>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -164,14 +167,14 @@ export default function RideDetailPage() {
           {isHost && (
             <Link
               href={`/rides/${id}/edit`}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-9 items-center rounded-xl border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-foreground hover:border-border-strong hover:bg-surface-secondary transition-colors"
             >
-              Edit Ride
+              Edit ride
             </Link>
           )}
           {user && !isHost && (
             <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)}>
-              <Flag className="h-4 w-4 text-rose-500" />
+              <Flag className="h-3.5 w-3.5 text-destructive" />
               Report
             </Button>
           )}
@@ -184,57 +187,57 @@ export default function RideDetailPage() {
             <CardHeader>
               <CardTitle>Route &amp; Pickup Map</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-4">
               <LeafletMap
                 pickup={ride.pickupLandmarkId}
                 destination={destMapTarget}
                 heightClass="h-72"
               />
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 pt-2 text-sm">
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <Calendar className="h-3.5 w-3.5" /> Date
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 pt-1 text-[13px]">
+                <div className="rounded-xl border border-border bg-surface-secondary p-3">
+                  <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                    <Calendar className="h-3.5 w-3.5 text-muted" /> Date
                   </div>
-                  <div className="mt-0.5 font-semibold tabular-nums">{ride.departureDate}</div>
+                  <div className="mt-1 font-medium text-foreground tabular-nums">{ride.departureDate}</div>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <Clock className="h-3.5 w-3.5" /> Departure Window
+                <div className="rounded-xl border border-border bg-surface-secondary p-3">
+                  <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                    <Clock className="h-3.5 w-3.5 text-muted" /> Departure Window
                   </div>
-                  <div className="mt-0.5 font-semibold tabular-nums">
+                  <div className="mt-1 font-medium text-foreground tabular-nums">
                     {ride.departureTime} (±30m)
                   </div>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <Users className="h-3.5 w-3.5" /> Capacity
+                <div className="rounded-xl border border-border bg-surface-secondary p-3">
+                  <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                    <Users className="h-3.5 w-3.5 text-muted" /> Capacity
                   </div>
-                  <div className="mt-0.5 font-semibold tabular-nums">
+                  <div className="mt-1 font-medium text-foreground tabular-nums">
                     {ride.availableSeats} / {ride.totalSeats} seats open
                   </div>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <Route className="h-3.5 w-3.5 text-blue-600" /> Distance &amp; Est. Time
+                <div className="rounded-xl border border-border bg-surface-secondary p-3">
+                  <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                    <Route className="h-3.5 w-3.5 text-primary" /> Distance &amp; Est.
                   </div>
-                  <div className="mt-0.5 font-semibold tabular-nums">
+                  <div className="mt-1 font-medium text-foreground tabular-nums">
                     {routeDistanceKm !== null
                       ? `${routeDistanceKm} km${travelDuration ? ` (${travelDuration.label})` : ''}`
-                      : 'Coordinates set'}
+                      : 'Coordinates saved'}
                   </div>
                 </div>
               </div>
               {ride.notes && (
-                <div className="rounded-lg border border-slate-200 p-3 text-sm text-slate-700">
-                  <strong className="block text-xs uppercase tracking-wider text-slate-500 mb-1">
-                    Host Notes
+                <div className="rounded-xl border border-border bg-surface-secondary p-3.5 text-[13px] text-foreground">
+                  <strong className="block text-[11px] font-medium uppercase tracking-[0.4px] text-muted-foreground mb-1">
+                    Host notes
                   </strong>
                   {ride.notes}
                 </div>
               )}
               {ride.vehicleInfo?.makeModel && (
-                <div className="flex items-center gap-2 text-xs text-slate-600">
-                  <Car className="h-4 w-4 text-slate-400" />
+                <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                  <Car className="h-4 w-4 text-muted" />
                   <span>
                     {ride.vehicleInfo.color} {ride.vehicleInfo.makeModel} ({ride.vehicleInfo.vehicleType})
                     {ride.vehicleInfo.plateMasked ? ` • ${ride.vehicleInfo.plateMasked}` : ''}
@@ -248,22 +251,22 @@ export default function RideDetailPage() {
             <CardHeader>
               <CardTitle>Fare Split Estimate</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
+            <CardContent className="space-y-2.5 text-[14px]">
               <div className="flex justify-between">
-                <span className="text-slate-600">Total Estimated Ride Fare</span>
-                <span className="font-semibold">{ride.currentFareSplit?.formattedTotal}</span>
+                <span className="text-muted-foreground">Total estimated ride fare</span>
+                <span className="font-medium text-foreground tabular-nums">{ride.currentFareSplit?.formattedTotal}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Current Confirmed Riders</span>
-                <span className="font-semibold">{ride.confirmedRiderCount}</span>
+                <span className="text-muted-foreground">Current confirmed riders</span>
+                <span className="font-medium text-foreground tabular-nums">{ride.confirmedRiderCount}</span>
               </div>
-              <div className="flex justify-between border-t border-slate-100 pt-2">
-                <span className="text-slate-700 font-medium">Estimated Per Person (if you join)</span>
-                <span className="text-base font-bold text-sky-700">
+              <div className="flex justify-between border-t border-border pt-2.5">
+                <span className="text-foreground font-medium">Estimated per person (if you join)</span>
+                <span className="text-[18px] font-semibold text-primary tabular-nums">
                   {ride.estimatedFareWithYou?.formattedPerPerson}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 pt-1">
+              <p className="text-[12px] text-muted-foreground pt-1">
                 {ride.currentFareSplit?.fareExplanation}
               </p>
             </CardContent>
@@ -278,10 +281,10 @@ export default function RideDetailPage() {
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-semibold text-slate-900">{ride.host?.name}</p>
-                  <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-0.5 text-amber-600 font-medium">
-                      <Star className="h-3.5 w-3.5 fill-amber-400" />
+                  <p className="font-medium text-foreground">{ride.host?.name}</p>
+                  <div className="mt-1 flex items-center gap-2 text-[12px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-0.5 text-foreground font-medium">
+                      <Star className="h-3.5 w-3.5 fill-warning text-warning" />
                       {ride.host?.ratingCount > 0 ? Number(ride.host.ratingAverage).toFixed(1) : 'New'}
                     </span>
                     <span>• {ride.host?.completedRidesCount || 0} completed</span>
@@ -299,41 +302,41 @@ export default function RideDetailPage() {
             <CardContent className="space-y-4">
               {ride.groupId ? (
                 <div className="space-y-3">
-                  <p className="text-sm text-emerald-700 font-medium">
-                    You are a confirmed member of this ride group!
+                  <p className="text-[13px] text-success font-medium">
+                    You are a confirmed member of this ride group.
                   </p>
                   <Link
                     href={`/groups/${ride.groupId}`}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                    className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-success px-4 py-2 text-[14px] font-medium text-success-foreground transition-opacity hover:opacity-90"
                   >
                     <MessageSquare className="h-4 w-4" />
-                    Open Ride Group &amp; Chat
+                    Open ride group &amp; chat
                   </Link>
                 </div>
               ) : ride.myRequest ? (
-                <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm">
-                  <p className="font-semibold text-sky-900 capitalize">
-                    Request Status: {ride.myRequest.status}
+                <div className="space-y-2 rounded-xl border border-border bg-surface-secondary p-3.5 text-[13px]">
+                  <p className="font-medium text-foreground capitalize">
+                    Request status: {ride.myRequest.status}
                     {ride.myRequest.waitlistPosition ? ` (#${ride.myRequest.waitlistPosition})` : ''}
                   </p>
-                  <Link href="/my-requests" className="text-xs font-medium text-sky-700 underline">
+                  <Link href="/my-requests" className="text-[12px] font-medium text-primary hover:underline">
                     Manage in My Requests →
                   </Link>
                 </div>
               ) : !user ? (
                 <Button className="w-full" onClick={() => router.push('/login')}>
-                  Sign in to Request Seat
+                  Sign in to request seat
                 </Button>
               ) : !user.isVerified ? (
-                <Button variant="outline" className="w-full" onClick={() => router.push('/verify-email')}>
-                  Verify College Email First
+                <Button variant="secondary" className="w-full" onClick={() => router.push('/verify-email')}>
+                  Verify email first
                 </Button>
               ) : ride.status === 'cancelled' || ride.status === 'completed' ? (
-                <p className="text-sm text-slate-500">This ride is {ride.status}.</p>
+                <p className="text-[13px] text-muted-foreground">This ride is {ride.status}.</p>
               ) : (
                 <form onSubmit={handleRequestSeat} className="space-y-3">
                   <Input
-                    label="Seats Needed"
+                    label="Seats needed"
                     type="number"
                     min="1"
                     max={Math.max(1, ride.availableSeats || 2)}
@@ -341,14 +344,14 @@ export default function RideDetailPage() {
                     onChange={(e) => setSeatsRequested(e.target.value)}
                   />
                   <Textarea
-                    label="Intro Note to Host"
+                    label="Intro note to host"
                     rows={2}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Flight/train time or luggage info..."
                   />
                   <Button type="submit" loading={requesting} className="w-full">
-                    {ride.availableSeats > 0 ? 'Request Seat' : `Join Waitlist (${ride.waitlistCount} waiting)`}
+                    {ride.availableSeats > 0 ? 'Request seat' : `Join waitlist (${ride.waitlistCount} waiting)`}
                   </Button>
                 </form>
               )}

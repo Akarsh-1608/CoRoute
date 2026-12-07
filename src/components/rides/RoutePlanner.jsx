@@ -450,14 +450,14 @@ export function RoutePlanner({ variant = 'full' }) {
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         <div className={showMap ? 'lg:col-span-5 space-y-4' : 'lg:col-span-12 space-y-4'}>
-          <Card className="p-5 shadow-sm">
+          <Card className="p-5">
             <div className="mb-4 flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold tracking-tight text-slate-950">
-                  Plan Your Route
+                <h2 className="text-base font-semibold tracking-tight text-foreground">
+                  Plan your route
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Pick an approved campus pickup point and search any destination.
+                <p className="text-xs text-muted">
+                  Approved campus pickup point + any geocoded destination.
                 </p>
               </div>
               <Button
@@ -466,7 +466,7 @@ export function RoutePlanner({ variant = 'full' }) {
                 onClick={() => setShowMap((s) => !s)}
                 className="shrink-0"
               >
-                <MapIcon className="h-3.5 w-3.5" />
+                <MapIcon className="h-3.5 w-3.5 text-muted" />
                 {showMap ? 'Hide Map' : 'Show Map'}
               </Button>
             </div>
@@ -475,8 +475,8 @@ export function RoutePlanner({ variant = 'full' }) {
               <div className="relative space-y-2.5">
                 <LocationAutocomplete
                   mode="pickup"
-                  label="Campus Pickup Point"
-                  placeholder="Select approved campus pickup point..."
+                  label="Campus pickup point"
+                  placeholder="Select approved campus pickup..."
                   value={selectedPickup}
                   query={pickupQuery}
                   onQueryChange={setPickupQuery}
@@ -497,9 +497,9 @@ export function RoutePlanner({ variant = 'full' }) {
                     onClick={handleSwapLocations}
                     aria-label="Swap departure and destination locations"
                     title="Swap departure and destination"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-border-strong hover:text-foreground cursor-pointer"
                   >
-                    <ArrowUpDown className="h-3.5 w-3.5" />
+                    <ArrowUpDown className="h-3 w-3" />
                     Swap
                   </button>
                 </div>
@@ -554,16 +554,16 @@ export function RoutePlanner({ variant = 'full' }) {
                 <button
                   type="button"
                   onClick={() => setShowFilters((f) => !f)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground cursor-pointer"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" />
-                  {showFilters ? 'Hide advanced filters' : 'Seats, fare & sort filters'}
+                  {showFilters ? 'Hide filters' : 'Seats, fare & sort filters'}
                 </button>
                 {(resolution || confirmedDestId || preferredPickupId || departureDate || desiredTime) && (
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="text-xs font-medium text-muted hover:text-foreground cursor-pointer"
                   >
                     Reset all
                   </button>
@@ -571,7 +571,7 @@ export function RoutePlanner({ variant = 'full' }) {
               </div>
 
               {showFilters && (
-                <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-surface p-3 sm:grid-cols-3">
                   <Select
                     label="Seats"
                     value={minSeats}
@@ -620,17 +620,17 @@ export function RoutePlanner({ variant = 'full' }) {
             </form>
 
             {plannedDistanceKm !== null && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-2.5 text-xs">
-                <div className="flex items-center gap-2 font-medium text-slate-800">
-                  <Route className="h-4 w-4 text-blue-600 shrink-0" />
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary-border bg-primary-subtle px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2 font-medium text-foreground">
+                  <Route className="h-4 w-4 text-primary shrink-0" />
                   <span>
                     {mapPickupObj.name} → {confirmedDestObj.name}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 font-semibold text-blue-800 tabular-nums">
+                <div className="flex items-center gap-3 font-semibold text-primary tabular-nums">
                   <span>{plannedDistanceKm} km</span>
                   {plannedDuration && (
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1 text-muted-foreground">
                       <Clock className="h-3.5 w-3.5" />
                       {plannedDuration.label} est.
                     </span>
@@ -641,21 +641,21 @@ export function RoutePlanner({ variant = 'full' }) {
           </Card>
 
           {resolution && resolution.needsConfirmation && (
-            <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4 space-y-3">
+            <div className="rounded-2xl border border-primary-border bg-primary-subtle p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <Sparkles className="h-4 w-4 text-blue-600" />
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Sparkles className="h-4 w-4 text-primary" />
                   {resolution.isAmbiguous
-                    ? 'Ambiguous destination — confirm one:'
-                    : 'Confirm intended destination:'}
+                    ? 'Ambiguous destination — choose one:'
+                    : 'Confirm destination:'}
                 </div>
-                <span className="text-[11px] text-slate-500 tabular-nums">
-                  {resolution.usedAi ? 'AI + Alias' : 'Exact / Fuzzy'} • {resolution.executionTimeMs}ms
+                <span className="font-mono text-[11px] text-muted tabular-nums">
+                  {resolution.usedAi ? 'AI + Alias' : 'Geocoder'}
                 </span>
               </div>
 
               {resolution.candidates.length === 0 ? (
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-muted">
                   No geocoded places matched &ldquo;{resolution.query}&rdquo;. Try typing a more specific place name or click directly on the map to pick destination coordinates.
                 </p>
               ) : (
@@ -671,14 +671,14 @@ export function RoutePlanner({ variant = 'full' }) {
                         key={candKey}
                         type="button"
                         onClick={() => confirmCandidate(cand)}
-                        className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                        className={`flex flex-col items-start rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                           selected
-                            ? 'border-blue-600 bg-white ring-2 ring-blue-600/15'
-                            : 'border-slate-200 bg-white hover:border-blue-400'
+                            ? 'border-primary bg-surface-elevated ring-2 ring-primary/20'
+                            : 'border-border bg-surface-elevated hover:border-border-strong hover:bg-surface'
                         }`}
                       >
                         <div className="flex w-full items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-slate-900">{cand.name}</span>
+                          <span className="text-sm font-semibold text-foreground">{cand.name}</span>
                           {cand.confidence ? (
                             <Badge tone={selected ? 'emerald' : 'sky'}>
                               {Math.round(cand.confidence * 100)}%
@@ -688,18 +688,18 @@ export function RoutePlanner({ variant = 'full' }) {
                           )}
                         </div>
                         {(cand.address || cand.description) && (
-                          <p className="mt-0.5 text-xs text-slate-500">
+                          <p className="mt-0.5 text-xs text-muted">
                             {cand.address || cand.description}
                           </p>
                         )}
-                        <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-blue-700">
+                        <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary">
                           {selected ? (
                             <>
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                              <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                               Confirmed
                             </>
                           ) : (
-                            'Click to confirm'
+                            'Click to select'
                           )}
                         </span>
                       </button>
@@ -713,20 +713,20 @@ export function RoutePlanner({ variant = 'full' }) {
 
         {showMap && (
           <div className="lg:col-span-7 lg:sticky lg:top-20 space-y-2.5">
-            <Card className="p-2.5">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1.5 pt-1">
-                <span className="text-xs font-semibold text-slate-700">Interactive Route Map</span>
-                <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+            <Card className="p-3">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
+                <span className="text-xs font-semibold text-foreground">Interactive route map</span>
+                <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-blue-600" />
-                    Departure
+                    <span className="h-2 w-2 rounded-full bg-primary" />
+                    Campus Pickup
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    <span className="h-2 w-2 rounded-full bg-info" />
                     Destination
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-slate-900" />
+                    <span className="h-2 w-2 rounded-full bg-muted" />
                     Hubs
                   </span>
                 </div>
@@ -746,17 +746,16 @@ export function RoutePlanner({ variant = 'full' }) {
 
       {/* Results / Empty / Loading / Error Section */}
       {!hasSearched ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 text-center space-y-4">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+        <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 text-center space-y-4">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-primary-border bg-primary-subtle text-primary">
             <Compass className="h-5 w-5" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-base font-semibold tracking-tight text-slate-900">
-              Ready to plan your journey
+            <h3 className="text-base font-semibold tracking-tight text-foreground">
+              Ready to plan your trip
             </h3>
-            <p className="mx-auto max-w-lg text-sm text-slate-500">
-              Type a departure and destination above to view real shared rides, travel distances,
-              estimated durations, and transparent compatibility scores.
+            <p className="mx-auto max-w-lg text-sm text-muted">
+              Choose an approved campus pickup point and search or click a destination on the map to compare distances, timing, and fare splits.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -768,6 +767,7 @@ export function RoutePlanner({ variant = 'full' }) {
                   setQuery(dest.name);
                   setSelectedDestination({
                     id: String(dest._id),
+                    landmarkId: String(dest._id),
                     name: dest.name,
                     address: dest.address || dest.description || '',
                     latitude: dest.latitude,
@@ -776,7 +776,7 @@ export function RoutePlanner({ variant = 'full' }) {
                   setHasSearched(true);
                   setPage(1);
                 }}
-                className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 cursor-pointer"
+                className="rounded-full border border-border bg-surface-elevated px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-secondary hover:text-foreground cursor-pointer"
               >
                 Routes to {dest.name}
               </button>
@@ -787,22 +787,22 @@ export function RoutePlanner({ variant = 'full' }) {
                 setHasSearched(true);
                 fetchAllRides(1);
               }}
-              className="rounded-full border border-slate-900 bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 cursor-pointer"
+              className="rounded-xl bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover cursor-pointer"
             >
-              Browse all upcoming rides
+              Browse upcoming rides
             </button>
           </div>
         </div>
       ) : (
         <div className="space-y-4 pt-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
             <span>
               {loading ? (
                 'Searching compatible routes...'
               ) : (
                 <>
-                  Showing <strong className="text-slate-900">{rides.length}</strong> of{' '}
-                  <strong className="text-slate-900">{pagination.total}</strong> compatible routes
+                  Showing <strong className="text-foreground">{rides.length}</strong> of{' '}
+                  <strong className="text-foreground">{pagination.total}</strong> compatible routes
                   {confirmedDestObj ? ` to ${confirmedDestObj.name}` : ''}
                 </>
               )}
@@ -810,7 +810,7 @@ export function RoutePlanner({ variant = 'full' }) {
             {isHero && (
               <Link
                 href="/rides/search"
-                className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline"
+                className="text-xs font-medium text-primary hover:underline"
               >
                 Open full route planner →
               </Link>
@@ -818,16 +818,16 @@ export function RoutePlanner({ variant = 'full' }) {
           </div>
 
           {fetchError ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm text-rose-800">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive-surface px-4 py-3 text-sm text-destructive-foreground">
               <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{fetchError}</span>
               </div>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() =>
-                  confirmedDestId ? runStage2Match(confirmedDestId, page) : fetchAllRides(page)
+                  confirmedDestId ? runStage2Match({ destinationLandmarkId: confirmedDestId }, page) : fetchAllRides(page)
                 }
               >
                 Retry
@@ -851,9 +851,9 @@ export function RoutePlanner({ variant = 'full' }) {
                   </Button>
                   <Link
                     href="/rides/new"
-                    className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                    className="inline-flex min-h-10 items-center rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
                   >
-                    Publish a Ride
+                    Publish a ride
                   </Link>
                 </div>
               }
@@ -876,7 +876,7 @@ export function RoutePlanner({ variant = 'full' }) {
               >
                 Previous
               </Button>
-              <span className="text-xs font-medium text-slate-600 tabular-nums">
+              <span className="text-xs font-medium text-muted tabular-nums">
                 Page {pagination.page} of {pagination.totalPages}
               </span>
               <Button
@@ -900,7 +900,7 @@ export function RoutePlanner({ variant = 'full' }) {
               <Card>
                 <CardHeader className="py-3">
                   <CardTitle className="flex items-center gap-2 text-sm">
-                    <History className="h-4 w-4 text-slate-500" />
+                    <History className="h-4 w-4 text-muted" />
                     Recent Searches
                   </CardTitle>
                 </CardHeader>
@@ -920,16 +920,17 @@ export function RoutePlanner({ variant = 'full' }) {
                             found
                               ? {
                                   id: String(found._id),
+                                  landmarkId: String(found._id),
                                   name: found.name,
                                   address: found.address || found.description || '',
                                   latitude: found.latitude,
                                   longitude: found.longitude,
                                 }
-                              : { id: String(h.landmarkId), name: h.query }
+                              : { id: String(h.landmarkId), landmarkId: String(h.landmarkId), name: h.query }
                           );
                         }
                       }}
-                      className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-700 cursor-pointer"
+                      className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground hover:border-border-strong hover:bg-surface-secondary hover:text-foreground cursor-pointer"
                     >
                       {h.query}
                     </button>
@@ -948,13 +949,13 @@ export function RoutePlanner({ variant = 'full' }) {
                     <Link
                       key={r._id}
                       href={`/rides/${r._id}`}
-                      className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs transition-colors hover:bg-slate-50"
+                      className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-2 text-xs transition-colors hover:border-border-strong hover:bg-surface-secondary"
                     >
-                      <span className="font-medium text-slate-800 truncate">
+                      <span className="font-medium text-foreground truncate">
                         {r.pickupLandmarkId?.name || 'Departure'} →{' '}
-                        {r.destinationLandmarkId?.name || 'Destination'}
+                        {r.destinationName || r.destinationLandmarkId?.name || 'Destination'}
                       </span>
-                      <span className="text-slate-500 shrink-0 ml-2 tabular-nums">
+                      <span className="text-muted shrink-0 ml-2 tabular-nums">
                         {r.departureDate} {r.departureTime}
                       </span>
                     </Link>

@@ -103,48 +103,49 @@ export default function RideGroupPage() {
           comment: 'Smooth campus ride experience.',
         }),
       });
-      toast({ title: 'Rating submitted!', type: 'success' });
+      toast({ title: 'Rating submitted', type: 'success' });
       await loadGroup();
     } catch (err) {
       toast({ title: 'Rating failed', message: err.message, type: 'error' });
     }
   }
 
-  if (loading) return <div className="p-8 text-sm text-slate-500">Loading ride group...</div>;
+  if (loading) return <div className="mx-auto max-w-[1280px] px-4 py-12 text-[14px] text-muted-foreground">Loading ride group...</div>;
   if (!group) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-3">
-        <h1 className="text-xl font-bold text-slate-900">Confirmed Ride Group Restricted</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-[22px] font-medium text-foreground">Confirmed ride group restricted</h1>
+        <p className="text-[14px] text-muted-foreground">
           Only confirmed members and the ride host can access group coordination details and chat.
         </p>
-        <Link href="/rides/search" className="text-sm font-medium text-sky-600 underline">
-          Back to Ride Discovery
+        <Link href="/rides/search" className="text-[14px] font-medium text-primary hover:underline">
+          Back to ride discovery
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 space-y-6 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1280px] px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-slate-900">
+          <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">Confirmed Ride Group</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[24px] font-semibold tracking-[-0.5px] text-foreground sm:text-[28px]">
               {group.ride?.pickupLandmarkId?.name} → {group.ride?.destinationName || group.ride?.destinationLandmarkId?.name}
             </h1>
             <Badge tone={group.status === 'active' ? 'emerald' : 'slate'}>{group.status}</Badge>
           </div>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
             {group.ride?.departureDate} at {group.ride?.departureTime} • {group.confirmedRiderCount} confirmed riders
           </p>
         </div>
 
         <Link
           href={`/groups/${groupId}/chat`}
-          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex min-h-9 items-center rounded-xl border border-border bg-surface px-3.5 py-2 text-[13px] font-medium text-foreground hover:border-border-strong hover:bg-surface-secondary transition-colors"
         >
-          Open Fullscreen Chat
+          Open fullscreen chat
         </Link>
       </div>
 
@@ -154,29 +155,29 @@ export default function RideGroupPage() {
             <CardHeader>
               <CardTitle>Estimated Fare Split</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
+            <CardContent className="space-y-2.5 text-[14px]">
               <div className="flex justify-between">
-                <span className="text-slate-600">Total Ride Fare</span>
-                <span className="font-semibold">{group.fareSplit?.formattedTotal}</span>
+                <span className="text-muted-foreground">Total ride fare</span>
+                <span className="font-medium text-foreground tabular-nums">{group.fareSplit?.formattedTotal}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Confirmed Riders</span>
-                <span className="font-semibold">{group.confirmedRiderCount}</span>
+                <span className="text-muted-foreground">Confirmed riders</span>
+                <span className="font-medium text-foreground tabular-nums">{group.confirmedRiderCount}</span>
               </div>
-              <div className="flex justify-between border-t border-slate-100 pt-2">
-                <span className="font-medium text-slate-800">Estimated Split / Person</span>
-                <span className="text-lg font-bold text-emerald-700">
+              <div className="flex justify-between border-t border-border pt-2.5">
+                <span className="font-medium text-foreground">Estimated split / person</span>
+                <span className="text-[18px] font-semibold text-success tabular-nums">
                   {group.fareSplit?.formattedPerPerson}
                 </span>
               </div>
-              <p className="text-xs text-slate-500">{group.fareSplit?.fareExplanation}</p>
+              <p className="text-[12px] text-muted-foreground">{group.fareSplit?.fareExplanation}</p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-sky-600" />
+                <Users className="h-4 w-4 text-primary" />
                 Confirmed Members ({group.members.length})
               </CardTitle>
             </CardHeader>
@@ -188,22 +189,22 @@ export default function RideGroupPage() {
                 return (
                   <div
                     key={m.user?.id}
-                    className="flex flex-col gap-2 rounded-lg border border-slate-200 p-3"
+                    className="flex flex-col gap-2 rounded-xl border border-border bg-surface-secondary p-3"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-900">{m.user?.name}</span>
+                        <span className="text-[14px] font-medium text-foreground">{m.user?.name}</span>
                         <Badge tone={m.role === 'host' ? 'indigo' : 'slate'}>{m.role}</Badge>
                       </div>
                       <VerifiedBadge isVerified={m.user?.isVerified} />
                     </div>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-[12px] text-muted-foreground tabular-nums">
                       Seats: {m.seats} • Rating:{' '}
                       {m.user?.ratingCount > 0 ? Number(m.user.ratingAverage).toFixed(1) : 'New'}
                     </p>
                     {canRate && (
                       <div className="flex items-center gap-1 pt-1">
-                        <span className="text-xs text-slate-600 mr-1">Rate:</span>
+                        <span className="text-[12px] text-muted-foreground mr-1">Rate:</span>
                         {[1, 2, 3, 4, 5].map((score) => (
                           <button
                             key={score}
@@ -211,16 +212,16 @@ export default function RideGroupPage() {
                             onClick={() =>
                               submitRating(m.user.id, m.role === 'host' ? 'host' : 'passenger', score)
                             }
-                            className="rounded p-1 hover:bg-amber-50 text-amber-500 cursor-pointer"
+                            className="rounded p-1 text-warning hover:bg-surface-elevated cursor-pointer"
                             title={`Rate ${score} stars`}
                           >
-                            <Star className="h-4 w-4 fill-amber-400" />
+                            <Star className="h-4 w-4 fill-warning" />
                           </button>
                         ))}
                       </div>
                     )}
                     {alreadyRated && (
-                      <span className="text-[11px] text-emerald-700 font-medium">Rated ✓</span>
+                      <span className="text-[11px] font-medium text-success">Rated ✓</span>
                     )}
                   </div>
                 );
@@ -236,39 +237,39 @@ export default function RideGroupPage() {
               {group.isHost ? (
                 <form onSubmit={saveCoordination} className="space-y-3">
                   <Input
-                    label="Exact Meeting Spot"
+                    label="Exact meeting spot"
                     value={coord.meetingSpotNotes}
                     onChange={(e) => setCoord({ ...coord, meetingSpotNotes: e.target.value })}
                     placeholder="Near Main Gate security booth"
                   />
                   <Input
-                    label="Contact / Cab Reference"
+                    label="Contact / cab reference"
                     value={coord.contactNote}
                     onChange={(e) => setCoord({ ...coord, contactNote: e.target.value })}
-                    placeholder="Shared WhatsApp/campus ext or cab info"
+                    placeholder="Shared phone ext or cab info"
                   />
                   <Textarea
-                    label="Departure Instructions"
+                    label="Departure instructions"
                     rows={2}
                     value={coord.departureNotes}
                     onChange={(e) => setCoord({ ...coord, departureNotes: e.target.value })}
                   />
                   <Button type="submit" size="sm" loading={savingCoord}>
-                    Save Coordination Info
+                    Save coordination info
                   </Button>
                 </form>
               ) : (
-                <div className="space-y-2 text-sm text-slate-700">
+                <div className="space-y-2 text-[14px] text-foreground/85">
                   <p>
-                    <strong>Meeting Spot:</strong>{' '}
+                    <strong className="text-foreground">Meeting Spot:</strong>{' '}
                     {group.coordinationDetails?.meetingSpotNotes || 'Check group chat with host'}
                   </p>
                   <p>
-                    <strong>Contact Note:</strong>{' '}
-                    {group.coordinationDetails?.contactNote || 'Coordinate in chat below'}
+                    <strong className="text-foreground">Contact Note:</strong>{' '}
+                    {group.coordinationDetails?.contactNote || 'Coordinate in chat'}
                   </p>
                   <p>
-                    <strong>Departure Notes:</strong>{' '}
+                    <strong className="text-foreground">Departure Notes:</strong>{' '}
                     {group.coordinationDetails?.departureNotes || 'Arrive 10 minutes early'}
                   </p>
                 </div>
@@ -279,25 +280,25 @@ export default function RideGroupPage() {
           {group.isHost && (
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="flex items-center gap-2 text-sm">
-                  <Link2 className="h-4 w-4 text-sky-600" />
+                <CardTitle className="flex items-center gap-2 text-[15px]">
+                  <Link2 className="h-4 w-4 text-primary" />
                   Group Invite Links
                 </CardTitle>
-                <Button size="sm" variant="outline" onClick={createInvite}>
-                  Generate Link
+                <Button size="sm" variant="secondary" onClick={createInvite}>
+                  Generate link
                 </Button>
               </CardHeader>
               <CardContent className="space-y-3">
                 {latestInviteUrl && (
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs">
-                    <span className="truncate font-mono text-sky-900">{latestInviteUrl}</span>
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-primary-border bg-primary-subtle p-2.5 text-[12px]">
+                    <span className="truncate font-mono text-foreground">{latestInviteUrl}</span>
                     <button
                       type="button"
                       onClick={() => {
                         navigator.clipboard?.writeText(latestInviteUrl);
                         toast({ title: 'Invite URL copied', type: 'success' });
                       }}
-                      className="text-sky-700 hover:text-sky-900 shrink-0"
+                      className="text-primary hover:text-primary-hover shrink-0 cursor-pointer"
                     >
                       <Copy className="h-4 w-4" />
                     </button>
@@ -306,11 +307,11 @@ export default function RideGroupPage() {
                 {invites.map((inv) => (
                   <div
                     key={inv.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-border bg-surface-secondary px-3 py-2 text-[12px]"
                   >
                     <div>
-                      <p className="font-medium text-slate-800">{inv.label}</p>
-                      <p className="text-slate-500">
+                      <p className="font-medium text-foreground">{inv.label}</p>
+                      <p className="text-muted-foreground tabular-nums">
                         Uses: {inv.usesCount}/{inv.maxUses} •{' '}
                         {inv.isActive ? 'Active' : 'Inactive'}
                       </p>
@@ -319,7 +320,7 @@ export default function RideGroupPage() {
                       <button
                         type="button"
                         onClick={() => revokeInvite(inv.id)}
-                        className="text-rose-600 hover:text-rose-700"
+                        className="text-destructive hover:opacity-80 cursor-pointer"
                         title="Revoke invite"
                       >
                         <Trash2 className="h-4 w-4" />

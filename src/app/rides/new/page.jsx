@@ -43,15 +43,16 @@ export default function CreateRidePage() {
     setDepartureDate(tomorrow);
   }, []);
 
-  if (authLoading) return <div className="p-8 text-sm text-slate-500">Loading...</div>;
+  if (authLoading) return <div className="mx-auto max-w-4xl px-4 py-12 text-[14px] text-muted-foreground">Loading...</div>;
 
   if (!user) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center space-y-4">
-        <h1 className="text-xl font-bold text-slate-900">Sign in to publish a ride</h1>
+        <h1 className="text-[22px] font-medium tracking-[-0.4px] text-foreground">Sign in to publish a ride</h1>
+        <p className="text-[14px] text-muted-foreground">Only signed-in verified users can publish campus departures.</p>
         <Link
           href="/login"
-          className="inline-block rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-medium text-white"
+          className="inline-flex min-h-10 items-center rounded-xl bg-primary px-5 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
         >
           Sign in
         </Link>
@@ -62,15 +63,15 @@ export default function CreateRidePage() {
   if (!user.isVerified) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center space-y-4">
-        <h1 className="text-xl font-bold text-slate-900">College Email Verification Required</h1>
-        <p className="text-sm text-slate-600">
-          Only verified students can publish campus rides.
+        <h1 className="text-[22px] font-medium tracking-[-0.4px] text-foreground">Email verification required</h1>
+        <p className="text-[14px] text-muted-foreground">
+          Verify your email account to publish campus rides.
         </p>
         <Link
           href="/verify-email"
-          className="inline-block rounded-lg bg-amber-600 px-5 py-2.5 text-sm font-medium text-white"
+          className="inline-flex min-h-10 items-center rounded-xl bg-primary px-5 py-2 text-[14px] font-medium text-primary-foreground hover:bg-primary-hover transition-colors"
         >
-          Verify College Email
+          Verify email
         </Link>
       </div>
     );
@@ -276,9 +277,12 @@ export default function CreateRidePage() {
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle className="text-xl">Publish a Ride</CardTitle>
-            <p className="mt-1 text-sm text-slate-500">
-              Select an approved campus pickup point and enter any destination (airport, station, city, or custom location).
+            <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">
+              New Departure
+            </p>
+            <CardTitle className="mt-1 text-[22px] tracking-[-0.4px]">Publish a ride</CardTitle>
+            <p className="mt-1 text-[14px] text-muted-foreground">
+              Select an approved campus pickup point and search or click any real destination on the map.
             </p>
           </div>
         </CardHeader>
@@ -347,17 +351,17 @@ export default function CreateRidePage() {
               </div>
             </div>
 
-            <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3">
+            <div className="space-y-2.5 rounded-xl border border-border bg-surface-secondary p-3">
               {routeDistanceKm !== null && (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
-                    <Route className="h-3.5 w-3.5 text-blue-600" />
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12px]">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                    <Route className="h-3.5 w-3.5 text-primary" />
                     {selectedPickup?.name} → {selectedDestination?.name}
                   </span>
-                  <span className="inline-flex items-center gap-3 font-semibold text-blue-700 tabular-nums">
+                  <span className="inline-flex items-center gap-3 font-medium text-foreground tabular-nums">
                     <span>{routeDistanceKm} km</span>
                     {travelDuration && (
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 text-muted-foreground">
                         <Clock className="h-3.5 w-3.5" />
                         {travelDuration.label} est.
                       </span>
@@ -377,8 +381,8 @@ export default function CreateRidePage() {
             {destResolution?.needsConfirmation &&
               !selectedDestination &&
               destResolution.candidates?.length > 0 && (
-                <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-2">
-                  <p className="text-xs font-semibold text-sky-900">
+                <div className="rounded-xl border border-border bg-surface-secondary p-3.5 space-y-2">
+                  <p className="text-[12px] font-medium text-foreground">
                     Multiple destinations matched — select the exact place:
                   </p>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -426,17 +430,17 @@ export default function CreateRidePage() {
                           setDestResolution(null);
                           setLocationErrors((prev) => ({ ...prev, destination: '' }));
                         }}
-                        className="rounded-lg border border-slate-200 bg-white p-2.5 text-left hover:border-sky-500 cursor-pointer"
+                        className="rounded-lg border border-border bg-surface p-2.5 text-left transition-colors hover:border-primary hover:bg-surface-elevated cursor-pointer"
                       >
-                        <div className="flex items-center justify-between text-xs font-semibold text-slate-900">
+                        <div className="flex items-center justify-between text-[13px] font-medium text-foreground">
                           <span>{cand.name}</span>
                           {cand.confidence ? (
-                            <span className="text-sky-700">{Math.round(cand.confidence * 100)}%</span>
+                            <span className="text-[11px] text-primary">{Math.round(cand.confidence * 100)}%</span>
                           ) : (
-                            <span className="text-emerald-700">Geocoded</span>
+                            <span className="text-[11px] text-success">Geocoded</span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-[11px] text-slate-500">
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
                           {cand.address || cand.reason}
                         </p>
                       </button>
