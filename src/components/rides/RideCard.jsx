@@ -69,23 +69,25 @@ export function RideCard({ ride, selected = false, onSelect = null }) {
           : 'border-border bg-surface-elevated shadow-[var(--shadow-sm)] hover:-translate-y-0.5 hover:border-primary/55 hover:shadow-[var(--shadow-md)]'
       }`}
     >
-      <div className="p-4 sm:p-5 space-y-3.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex gap-2.5">
+      <div className="p-4 sm:p-5 space-y-3.5 min-w-0">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1 flex gap-2.5">
             <div className="mt-1 flex flex-col items-center shrink-0" aria-hidden="true">
               <span className="h-2.5 w-2.5 rounded-full bg-lime border border-lime-border" />
               <span className="my-0.5 h-4 w-px border-l border-dashed border-border-strong" />
               <span className="h-2.5 w-2.5 rounded-full bg-primary" />
             </div>
-            <div className="min-w-0 space-y-1">
-              <p className="truncate text-xs font-medium text-muted-foreground">{pickupName}</p>
-              <h3 className="truncate text-base font-bold tracking-tight text-foreground">
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-xs font-medium text-muted-foreground break-words leading-snug">
+                {pickupName}
+              </p>
+              <h3 className="text-base font-bold tracking-tight text-foreground break-words leading-snug">
                 {destName}
               </h3>
             </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-end shrink-0">
             {match && (
               <Badge tone="coral">
                 <Sparkles className="h-3 w-3" />
@@ -166,7 +168,7 @@ export function RideCard({ ride, selected = false, onSelect = null }) {
 
         {match && (
           <div className="rounded-xl border border-primary-border bg-primary-subtle p-3 space-y-2">
-            <div className="grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
+            <div className="grid grid-cols-1 gap-2 text-center text-xs tabular-nums sm:grid-cols-3">
               <div className="rounded-lg border border-border bg-surface-elevated px-2 py-1.5">
                 <div className="text-[10px] text-muted">Dest (50%)</div>
                 <div className="font-semibold text-foreground">
@@ -191,12 +193,12 @@ export function RideCard({ ride, selected = false, onSelect = null }) {
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-border bg-surface px-4 py-3 sm:px-5 rounded-b-2xl">
-        <span className="inline-flex items-center gap-1.5 text-xs text-muted truncate">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-surface px-4 py-3 sm:px-5 rounded-b-2xl">
+        <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted">
           {ride.vehicleInfo?.makeModel ? (
             <>
               <Car className="h-3.5 w-3.5 shrink-0 text-foreground/70" />
-              <span className="truncate">
+              <span className="break-words">
                 {ride.vehicleInfo.makeModel} ({ride.vehicleInfo.vehicleType})
               </span>
             </>

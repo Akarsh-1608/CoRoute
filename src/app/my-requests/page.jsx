@@ -75,7 +75,7 @@ export default function MyRequestsPage() {
     <div className="mx-auto max-w-5xl px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div>
         <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">Passenger Queue</p>
-        <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.6px] text-foreground">
+        <h1 className="mt-1 text-2xl font-semibold tracking-[-0.5px] text-foreground sm:text-[28px] break-words">
           My seat requests &amp; bookings
         </h1>
         <p className="mt-1 text-[14px] text-muted-foreground">
@@ -108,9 +108,9 @@ export default function MyRequestsPage() {
             return (
               <Card key={req.id}>
                 <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                  <div className="space-y-1.5">
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[16px] font-medium text-foreground">
+                      <span className="text-[16px] font-medium text-foreground break-words">
                         {req.ride?.pickupLandmarkId?.name} → {req.ride?.destinationName || req.ride?.destinationLandmarkId?.name}
                       </span>
                       <Badge tone={toneMap[req.status] || 'slate'} className="capitalize">

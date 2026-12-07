@@ -486,7 +486,7 @@ export function RoutePlanner({ variant = 'full' }) {
         {showMap && (
           <div className="order-1 md:order-2 md:col-span-6 lg:w-full">
             <div className="relative overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-sm)]">
-              <div className="pointer-events-none absolute top-3 left-3 md:left-auto md:right-14 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-elevated/95 px-3 py-1.5 text-[11px] font-medium text-foreground shadow-[var(--shadow-sm)]">
+              <div className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-4rem)] md:left-auto md:right-14 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-surface-elevated/95 px-2.5 py-1.5 text-[11px] font-medium text-foreground shadow-[var(--shadow-sm)]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-lime border border-lime-border" />
                   Campus Pickup
@@ -526,8 +526,8 @@ export function RoutePlanner({ variant = 'full' }) {
         >
           <Card className="rounded-t-3xl md:rounded-2xl p-4 sm:p-5 shadow-[var(--shadow-md)]">
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border-strong md:hidden" aria-hidden="true" />
-            <div className="mb-3.5 flex items-center justify-between gap-2">
-              <div>
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="text-base font-bold tracking-tight text-foreground">
                     Find your CoRoute
@@ -609,7 +609,7 @@ export function RoutePlanner({ variant = 'full' }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+              <div className="grid grid-cols-1 gap-2.5 pt-0.5 sm:grid-cols-2">
                 <Input
                   label="Date"
                   type="date"
@@ -701,9 +701,9 @@ export function RoutePlanner({ variant = 'full' }) {
 
             {plannedDistanceKm !== null && (
               <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-lime-border bg-lime-surface px-3.5 py-2.5 text-xs">
-                <div className="flex items-center gap-2 font-semibold text-foreground">
-                  <Route className="h-4 w-4 text-primary shrink-0" />
-                  <span className="truncate">
+                <div className="flex min-w-0 flex-1 items-start gap-2 font-semibold text-foreground">
+                  <Route className="mt-0.5 h-4 w-4 text-primary shrink-0" />
+                  <span className="break-words">
                     {mapPickupObj.name} → {confirmedDestObj.name}
                   </span>
                 </div>
@@ -1005,13 +1005,13 @@ export function RoutePlanner({ variant = 'full' }) {
                     <Link
                       key={r._id}
                       href={`/rides/${r._id}`}
-                      className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-2 text-xs transition-colors hover:border-border-strong hover:bg-surface-secondary"
+                      className="flex flex-col gap-1 rounded-xl border border-border bg-surface px-3 py-2 text-xs transition-colors hover:border-border-strong hover:bg-surface-secondary sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <span className="font-medium text-foreground truncate">
+                      <span className="font-medium text-foreground break-words min-w-0">
                         {r.pickupLandmarkId?.name || 'Departure'} →{' '}
                         {r.destinationName || r.destinationLandmarkId?.name || 'Destination'}
                       </span>
-                      <span className="text-muted shrink-0 ml-2 tabular-nums">
+                      <span className="text-muted shrink-0 sm:ml-2 tabular-nums">
                         {r.departureDate} {r.departureTime}
                       </span>
                     </Link>

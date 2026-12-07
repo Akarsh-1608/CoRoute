@@ -80,17 +80,17 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-8 sm:px-6 lg:px-8">
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">
             Student Workspace
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl break-words">
               Welcome back, {user.name}
             </h1>
             <VerifiedBadge isVerified={user.isVerified} />
           </div>
-          <p className="mt-0.5 text-sm text-muted">{user.email}</p>
+          <p className="mt-0.5 text-sm text-muted break-all">{user.email}</p>
         </div>
 
         <div className="flex flex-wrap gap-2.5">
@@ -196,23 +196,23 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Upcoming Hosted Rides</CardTitle>
-            <Link href="/my-rides" className="text-xs font-medium text-primary hover:underline">
+            <Link href="/my-rides" className="text-xs font-medium text-primary hover:underline shrink-0">
               Manage all
             </Link>
           </CardHeader>
           <CardContent className="divide-y divide-border p-0">
             {myRides.length === 0 ? (
-              <p className="p-5 text-sm text-muted">You have not published any rides yet.</p>
+              <p className="p-4 sm:p-5 text-sm text-muted">You have not published any rides yet.</p>
             ) : (
               myRides.slice(0, 4).map((ride) => (
                 <div
                   key={ride.id}
-                  className="flex items-center justify-between gap-3 px-5 py-3.5"
+                  className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-foreground break-words">
                       {ride.pickupLandmarkId?.name} → {ride.destinationName || ride.destinationLandmarkId?.name}
                     </p>
                     <p className="mt-0.5 text-xs text-muted tabular-nums">
@@ -220,7 +220,7 @@ export default function DashboardPage() {
                       {ride.totalSeats} seats open
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {ride.requestCounts?.pending > 0 && (
                       <Badge tone="amber">{ride.requestCounts.pending} pending</Badge>
                     )}
@@ -240,23 +240,23 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Seat Requests &amp; Active Groups</CardTitle>
-            <Link href="/my-requests" className="text-xs font-medium text-primary hover:underline">
+            <Link href="/my-requests" className="text-xs font-medium text-primary hover:underline shrink-0">
               View all
             </Link>
           </CardHeader>
           <CardContent className="divide-y divide-border p-0">
             {myRequests.length === 0 ? (
-              <p className="p-5 text-sm text-muted">No active ride requests yet.</p>
+              <p className="p-4 sm:p-5 text-sm text-muted">No active ride requests yet.</p>
             ) : (
               myRequests.slice(0, 4).map((req) => (
                 <div
                   key={req.id}
-                  className="flex items-center justify-between gap-3 px-5 py-3.5"
+                  className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-foreground break-words">
                       {req.ride?.pickupLandmarkId?.name} → {req.ride?.destinationName || req.ride?.destinationLandmarkId?.name}
                     </p>
                     <p className="mt-0.5 text-xs text-muted tabular-nums">
@@ -289,25 +289,25 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Available Campus Rides</CardTitle>
-            <Link href="/rides/search" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+            <Link href="/rides/search" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline shrink-0">
               Explore all
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </CardHeader>
           <CardContent className="divide-y divide-border p-0">
             {availableRides.length === 0 ? (
-              <p className="p-5 text-sm text-muted">No open campus departures right now.</p>
+              <p className="p-4 sm:p-5 text-sm text-muted">No open campus departures right now.</p>
             ) : (
               availableRides.map((ride) => (
                 <Link
                   key={ride.id || ride._id}
                   href={`/rides/${ride.id || ride._id}`}
-                  className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-surface"
+                  className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-surface sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-foreground break-words">
                       {ride.pickupLandmarkId?.name || 'Campus Pickup'} →{' '}
                       {ride.destinationName || ride.destinationLandmarkId?.name || 'Destination'}
                     </p>
@@ -354,12 +354,12 @@ export default function DashboardPage() {
                     <Link
                       key={r._id}
                       href={`/rides/${r._id}`}
-                      className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-2 text-xs hover:border-border-strong"
+                      className="flex flex-col gap-1 rounded-xl border border-border bg-surface px-3 py-2 text-xs hover:border-border-strong sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <span className="truncate font-medium text-foreground">
+                      <span className="min-w-0 break-words font-medium text-foreground">
                         {r.pickupLandmarkId?.name || 'Campus'} → {r.destinationName || r.destinationLandmarkId?.name || 'Destination'}
                       </span>
-                      <span className="ml-2 shrink-0 text-muted tabular-nums">
+                      <span className="shrink-0 text-muted sm:ml-2 tabular-nums">
                         {r.departureDate}
                       </span>
                     </Link>

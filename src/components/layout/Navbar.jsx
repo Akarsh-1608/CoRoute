@@ -183,9 +183,9 @@ export function Navbar() {
                 <Link
                   href="/profile"
                   onClick={() => setMobileOpen(false)}
-                  className="flex min-h-11 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-foreground hover:bg-surface"
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-secondary"
                 >
-                  <span>Profile ({user.name})</span>
+                  <span className="min-w-0 break-words">Profile ({user.name})</span>
                   <VerifiedBadge isVerified={user.isVerified} />
                 </Link>
                 <button
@@ -217,9 +217,9 @@ export function Navbar() {
             )}
           </div>
 
-          <div className="border-t border-border pt-3 flex items-center justify-between gap-3">
+          <div className="border-t border-border pt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-xs font-medium text-muted">Appearance</span>
-            <ThemeToggle showLabels />
+            <ThemeToggle showLabels className="w-full sm:w-auto" />
           </div>
         </div>
       )}

@@ -52,9 +52,9 @@ export default function NotificationsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 space-y-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">Activity Feed</p>
-          <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.6px] text-foreground">
+          <h1 className="mt-1 text-2xl font-semibold tracking-[-0.5px] text-foreground sm:text-[28px] break-words">
             Notification center
           </h1>
           <p className="mt-1 text-[14px] text-muted-foreground">
@@ -62,7 +62,7 @@ export default function NotificationsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant={unreadOnly ? 'primary' : 'secondary'}
             size="sm"
@@ -94,12 +94,12 @@ export default function NotificationsPage() {
               className={!n.isRead ? 'border-primary-border' : ''}
             >
               <CardContent className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-[14px] text-foreground">{n.title}</span>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-[14px] text-foreground break-words">{n.title}</span>
                     {!n.isRead && <Badge tone="sky">Unread</Badge>}
                   </div>
-                  <p className="text-[14px] text-foreground/85">{n.body}</p>
+                  <p className="text-[14px] text-foreground/85 break-words">{n.body}</p>
                   <p className="text-[11px] text-muted-foreground tabular-nums">
                     {new Date(n.createdAt).toLocaleString()}
                   </p>

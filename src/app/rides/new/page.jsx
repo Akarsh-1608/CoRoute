@@ -433,17 +433,17 @@ export default function CreateRidePage() {
                           setDestResolution(null);
                           setLocationErrors((prev) => ({ ...prev, destination: '' }));
                         }}
-                        className="rounded-lg border border-border bg-surface p-2.5 text-left transition-colors hover:border-primary hover:bg-surface-elevated cursor-pointer"
+                        className="min-w-0 rounded-lg border border-border bg-surface p-2.5 text-left transition-colors hover:border-primary hover:bg-surface-elevated cursor-pointer"
                       >
-                        <div className="flex items-center justify-between text-[13px] font-medium text-foreground">
-                          <span>{cand.name}</span>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[13px] font-medium text-foreground">
+                          <span className="break-words">{cand.name}</span>
                           {cand.confidence ? (
-                            <span className="text-[11px] text-primary">{Math.round(cand.confidence * 100)}%</span>
+                            <span className="text-[11px] text-primary shrink-0">{Math.round(cand.confidence * 100)}%</span>
                           ) : (
-                            <span className="text-[11px] text-success">Geocoded</span>
+                            <span className="text-[11px] text-success shrink-0">Geocoded</span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 text-[11px] text-muted-foreground break-words">
                           {cand.address || cand.reason}
                         </p>
                       </button>
@@ -546,7 +546,7 @@ export default function CreateRidePage() {
               placeholder="Luggage allowance, meeting gate details, terminal info..."
             />
 
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="flex flex-wrap justify-end gap-3 pt-2">
               <Button variant="outline" onClick={() => router.back()}>
                 Cancel
               </Button>

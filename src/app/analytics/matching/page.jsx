@@ -44,11 +44,11 @@ export default function MatchingAnalyticsPage() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">
             Engine Telemetry
           </p>
-          <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.6px] text-foreground">
+          <h1 className="mt-1 text-2xl font-semibold tracking-[-0.5px] text-foreground sm:text-[28px] break-words">
             Two-stage matching analytics
           </h1>
           <p className="mt-1 text-[14px] text-muted-foreground">
@@ -140,7 +140,7 @@ export default function MatchingAnalyticsPage() {
                     {block.res.compatible ? `Score: ${block.res.finalScore}` : 'Rejected (Incompatible)'}
                   </Badge>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-center text-[12px] tabular-nums">
+                <div className="grid grid-cols-1 gap-2 text-center text-[12px] tabular-nums sm:grid-cols-3">
                   <div className="rounded-lg border border-border bg-surface p-2">
                     <div className="text-muted-foreground">Dest (50%)</div>
                     <strong className="text-foreground">{block.res.componentScores.destinationScore}</strong>

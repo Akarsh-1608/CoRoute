@@ -344,9 +344,9 @@ export function LocationAutocomplete({
   const showClear = Boolean(query || value?.id || value?.name);
 
   return (
-    <div ref={containerRef} className={`relative space-y-1.5 ${className}`}>
+    <div ref={containerRef} className={`relative w-full max-w-full min-w-0 space-y-1.5 ${className}`}>
       {label && (
-        <label htmlFor={inputId} className="block text-xs font-medium text-muted-foreground">
+        <label htmlFor={inputId} className="block text-xs font-medium text-muted-foreground break-words">
           {label}
           {required && <span className="ml-0.5 text-destructive">*</span>}
         </label>
@@ -507,7 +507,7 @@ export function LocationAutocomplete({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="truncate text-sm font-semibold text-foreground">
+                        <span className="text-sm font-semibold text-foreground break-words">
                           {item.name}
                         </span>
                         <MatchBadge
@@ -517,9 +517,11 @@ export function LocationAutocomplete({
                           source={item.source}
                         />
                       </div>
-                      <p className="mt-0.5 truncate text-xs text-muted">{item.address}</p>
+                      {item.address && (
+                        <p className="mt-0.5 text-xs text-muted break-words">{item.address}</p>
+                      )}
                       {item.reason && (
-                        <p className="mt-0.5 truncate text-[11px] text-primary">{item.reason}</p>
+                        <p className="mt-0.5 text-[11px] text-primary break-words">{item.reason}</p>
                       )}
                     </div>
                   </li>

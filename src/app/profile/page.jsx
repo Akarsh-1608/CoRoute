@@ -95,13 +95,13 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 space-y-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">Profile &amp; Settings</p>
           <div className="mt-1 flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[28px] font-semibold tracking-[-0.6px] text-foreground">{profile.name}</h1>
+            <h1 className="text-2xl font-semibold tracking-[-0.5px] text-foreground sm:text-[28px] break-words">{profile.name}</h1>
             <VerifiedBadge isVerified={profile.isVerified} />
           </div>
-          <p className="mt-1 text-[14px] text-muted-foreground">{profile.email}</p>
+          <p className="mt-1 text-[14px] text-muted-foreground break-all">{profile.email}</p>
         </div>
         {!profile.isVerified && (
           <Link
@@ -151,13 +151,13 @@ export default function ProfilePage() {
 
       <Card>
         <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
+          <div className="min-w-0">
             <p className="text-[14px] font-medium text-foreground">Appearance &amp; Theme</p>
             <p className="mt-0.5 text-[13px] text-muted-foreground">
               Choose Light, Dark, or follow your operating system theme automatically.
             </p>
           </div>
-          <ThemeToggle showLabels />
+          <ThemeToggle showLabels className="w-full sm:w-auto shrink-0" />
         </CardContent>
       </Card>
 

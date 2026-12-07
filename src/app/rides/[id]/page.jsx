@@ -148,22 +148,22 @@ export default function RideDetailPage() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
+        <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-foreground">
-            <MapPin className="h-3.5 w-3.5 text-primary" />
-            <span>{ride.pickupLandmarkId?.name}</span>
+            <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+            <span className="break-words">{ride.pickupLandmarkId?.name}</span>
             <span className="text-muted">→</span>
-            <span className="text-success">{destName}</span>
+            <span className="text-success break-words">{destName}</span>
           </div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.6px] text-foreground">
+          <h1 className="text-2xl font-semibold tracking-[-0.5px] text-foreground sm:text-[28px] break-words">
             Ride to {destName}
           </h1>
           {ride.destinationAddress && (
-            <p className="text-[13px] text-muted-foreground">{ride.destinationAddress}</p>
+            <p className="text-[13px] text-muted-foreground break-words">{ride.destinationAddress}</p>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge tone={ride.status === 'open' ? 'emerald' : ride.status === 'full' ? 'amber' : 'slate'}>
             {ride.status.toUpperCase()}
           </Badge>
@@ -255,15 +255,15 @@ export default function RideDetailPage() {
               <CardTitle>Fare Split Estimate</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2.5 text-[14px]">
-              <div className="flex justify-between">
+              <div className="flex flex-wrap justify-between gap-2">
                 <span className="text-muted-foreground">Total estimated ride fare</span>
                 <span className="font-medium text-foreground tabular-nums">{ride.currentFareSplit?.formattedTotal}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex flex-wrap justify-between gap-2">
                 <span className="text-muted-foreground">Current confirmed riders</span>
                 <span className="font-medium text-foreground tabular-nums">{ride.confirmedRiderCount}</span>
               </div>
-              <div className="flex justify-between border-t border-border pt-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-2.5">
                 <span className="text-foreground font-medium">Estimated per person (if you join)</span>
                 <span className="text-[18px] font-semibold text-primary tabular-nums">
                   {ride.estimatedFareWithYou?.formattedPerPerson}

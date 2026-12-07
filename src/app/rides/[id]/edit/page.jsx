@@ -254,7 +254,7 @@ export default function EditRidePage() {
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
             />
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => router.back()}>
                 Cancel
               </Button>

@@ -30,7 +30,7 @@ export function ThemeToggle({ showLabels = false, className = '' }) {
             aria-pressed={active}
             title={`${opt.label} mode`}
             className={`inline-flex items-center justify-center gap-1.5 rounded-lg transition-colors cursor-pointer ${
-              showLabels ? 'min-h-9 px-3 py-1.5 text-xs font-medium flex-1' : 'h-8 w-8'
+              showLabels ? 'min-h-9 px-2 sm:px-3 py-1.5 text-xs font-medium flex-1' : 'h-8 w-8'
             } ${
               active
                 ? 'bg-surface-elevated text-foreground shadow-xs border border-border'

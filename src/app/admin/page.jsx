@@ -170,11 +170,11 @@ export default function AdminDashboardPage() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">
             Governance &amp; Operations
           </p>
-          <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.6px] text-foreground">
+          <h1 className="mt-1 text-2xl font-semibold tracking-[-0.5px] text-foreground sm:text-[28px] break-words">
             Admin dashboard &amp; moderation
           </h1>
           <p className="mt-1 text-[14px] text-muted-foreground">
@@ -182,11 +182,13 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
-        <Select value={days} onChange={(e) => setDays(Number(e.target.value))}>
-          <option value={7}>Last 7 days</option>
-          <option value={30}>Last 30 days</option>
-          <option value={90}>Last 90 days</option>
-        </Select>
+        <div className="w-full sm:w-auto">
+          <Select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            <option value={7}>Last 7 days</option>
+            <option value={30}>Last 30 days</option>
+            <option value={90}>Last 90 days</option>
+          </Select>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -497,14 +499,14 @@ export default function AdminDashboardPage() {
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="truncate font-medium text-foreground">
+                      <p className="font-medium text-foreground break-words">
                         {u.name} <span className="text-muted-foreground">({u.role})</span>
                       </p>
                       <Badge tone={u.isVerified ? 'emerald' : 'amber'}>
                         {u.isVerified ? 'Verified' : 'Unverified'}
                       </Badge>
                     </div>
-                    <p className="truncate text-muted-foreground mt-0.5">
+                    <p className="text-muted-foreground mt-0.5 break-all">
                       {u.email} • {u.accountStatus}
                     </p>
                   </div>
@@ -562,12 +564,12 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2 max-h-72 overflow-y-auto text-[12px]">
             {(activity.recentRides || []).map((r) => (
-              <div key={r.id} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary p-2.5">
-                <span className="truncate text-foreground/85">
+              <div key={r.id} className="flex flex-col gap-1.5 rounded-xl border border-border bg-surface-secondary p-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <span className="min-w-0 break-words text-foreground/85">
                   {r.pickupLandmarkId?.name} → {r.destinationName || r.destinationLandmarkId?.name}{' '}
                   <span className="text-muted-foreground">(Host: {r.hostId?.name})</span>
                 </span>
-                <Badge tone="slate">{r.status}</Badge>
+                <Badge tone="slate" className="self-start sm:self-auto shrink-0">{r.status}</Badge>
               </div>
             ))}
           </CardContent>
@@ -580,13 +582,13 @@ export default function AdminDashboardPage() {
           <CardContent className="space-y-2 max-h-72 overflow-y-auto text-[12px]">
             {auditLogs.map((log) => (
               <div key={log.id} className="rounded-xl border border-border bg-surface-secondary p-2.5">
-                <div className="flex justify-between font-medium text-foreground">
-                  <span className="font-mono text-[11px]">{log.action}</span>
+                <div className="flex flex-wrap items-center justify-between gap-1 font-medium text-foreground">
+                  <span className="font-mono text-[11px] break-all">{log.action}</span>
                   <span className="text-muted-foreground tabular-nums">
                     {new Date(log.createdAt).toLocaleString()}
                   </span>
                 </div>
-                <p className="mt-0.5 text-muted-foreground">
+                <p className="mt-0.5 text-muted-foreground break-all">
                   Actor: {log.actorId?.name || 'System'} • Entity: {log.entityType} ({log.entityId})
                 </p>
               </div>

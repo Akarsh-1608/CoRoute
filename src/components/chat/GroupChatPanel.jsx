@@ -117,10 +117,10 @@ export function GroupChatPanel({ groupId }) {
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-      <div className="flex items-center justify-between border-b border-border bg-surface-secondary px-4 py-3">
-        <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-primary" />
-          <span className="text-[14px] font-medium text-foreground">Confirmed Group Thread</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-secondary px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <MessageSquare className="h-4 w-4 text-primary shrink-0" />
+          <span className="text-[14px] font-medium text-foreground break-words">Confirmed Group Thread</span>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-success/35 bg-success-surface px-2.5 py-0.5 text-[11px] font-medium text-success">
           <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
@@ -200,9 +200,9 @@ export function GroupChatPanel({ groupId }) {
           onChange={(e) => setText(e.target.value)}
           placeholder="Coordinate pickup point, luggage, or cab details..."
           maxLength={1000}
-          className="min-h-10 flex-1 rounded-xl border border-border bg-surface-secondary px-3 py-2 text-[14px] text-foreground placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="min-h-10 min-w-0 flex-1 rounded-xl border border-border bg-surface-secondary px-3 py-2 text-[14px] text-foreground placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
-        <Button type="submit" loading={sending} disabled={!text.trim()}>
+        <Button type="submit" loading={sending} disabled={!text.trim()} className="shrink-0">
           <Send className="h-4 w-4" />
           Send
         </Button>

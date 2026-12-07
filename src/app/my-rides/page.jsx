@@ -120,9 +120,9 @@ export default function MyRidesPage() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">Host Management</p>
-          <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.6px] text-foreground">
+          <h1 className="mt-1 text-2xl font-semibold tracking-[-0.5px] text-foreground sm:text-[28px] break-words">
             My hosted rides
           </h1>
           <p className="mt-1 text-[14px] text-muted-foreground">
@@ -160,23 +160,23 @@ export default function MyRidesPage() {
             return (
               <Card key={ride.id}>
                 <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle>
+                      <CardTitle className="break-words">
                         {ride.pickupLandmarkId?.name} → {ride.destinationName || ride.destinationLandmarkId?.name}
                       </CardTitle>
                       <Badge tone={ride.status === 'open' ? 'emerald' : ride.status === 'cancelled' ? 'rose' : 'slate'}>
                         {ride.status}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-[12px] text-muted-foreground tabular-nums">
+                    <p className="mt-1 text-[12px] text-muted-foreground tabular-nums break-words">
                       {ride.departureDate} at {ride.departureTime} • {ride.availableSeats}/
                       {ride.totalSeats} seats open • {ride.fareSplit?.formattedPerPerson}/person ({ride.confirmedRiderCount} confirmed)
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="secondary" size="sm" onClick={() => loadRequestsForRide(ride.id)}>
+                    <Button variant="secondary" size="sm" onClick={() => loadRequestsForRide(ride.id)} className="text-left sm:text-center">
                       Requests ({ride.requestCounts?.pending || 0} pending / {ride.requestCounts?.waitlisted || 0} waitlist)
                     </Button>
                     {ride.groupId && (

@@ -128,10 +128,10 @@ export default function RideGroupPage() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 space-y-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted-foreground">Confirmed Ride Group</p>
           <div className="mt-1 flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[24px] font-semibold tracking-[-0.5px] text-foreground sm:text-[28px]">
+            <h1 className="text-xl font-semibold tracking-[-0.4px] text-foreground sm:text-[28px] break-words">
               {group.ride?.pickupLandmarkId?.name} → {group.ride?.destinationName || group.ride?.destinationLandmarkId?.name}
             </h1>
             <Badge tone={group.status === 'active' ? 'emerald' : 'slate'}>{group.status}</Badge>
@@ -279,9 +279,9 @@ export default function RideGroupPage() {
 
           {group.isHost && (
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2 text-[15px]">
-                  <Link2 className="h-4 w-4 text-primary" />
+                  <Link2 className="h-4 w-4 text-primary shrink-0" />
                   Group Invite Links
                 </CardTitle>
                 <Button size="sm" variant="secondary" onClick={createInvite}>
@@ -291,7 +291,7 @@ export default function RideGroupPage() {
               <CardContent className="space-y-3">
                 {latestInviteUrl && (
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-primary-border bg-primary-subtle p-2.5 text-[12px]">
-                    <span className="truncate font-mono text-foreground">{latestInviteUrl}</span>
+                    <span className="min-w-0 flex-1 break-all font-mono text-foreground">{latestInviteUrl}</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -307,7 +307,7 @@ export default function RideGroupPage() {
                 {invites.map((inv) => (
                   <div
                     key={inv.id}
-                    className="flex items-center justify-between rounded-xl border border-border bg-surface-secondary px-3 py-2 text-[12px]"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary px-3 py-2 text-[12px]"
                   >
                     <div>
                       <p className="font-medium text-foreground">{inv.label}</p>
