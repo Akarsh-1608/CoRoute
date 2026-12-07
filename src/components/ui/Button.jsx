@@ -13,6 +13,8 @@ export function Button({
   const variants = {
     primary:
       'bg-primary text-primary-foreground hover:bg-primary-hover border border-transparent shadow-xs disabled:opacity-50',
+    lime:
+      'bg-lime text-lime-foreground hover:opacity-90 border border-lime-border font-semibold shadow-xs disabled:opacity-50',
     secondary:
       'bg-surface-elevated text-foreground border border-border hover:bg-surface-secondary hover:border-border-strong shadow-xs disabled:opacity-50',
     outline:

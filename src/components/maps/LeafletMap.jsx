@@ -21,20 +21,22 @@ const TILE_THEMES = {
   light: {
     url: OSM_TILE_URL,
     attribution: OSM_ATTRIBUTION,
-    pickupColor: '#0f766e',
-    destColor: '#0284c7',
-    routeColor: '#0f766e',
-    hubColor: '#475569',
-    haloColor: '#ffffff',
+    pickupColor: '#171717',
+    pickupHaloColor: '#D7FF45',
+    destColor: '#FF5A36',
+    routeColor: '#FF5A36',
+    hubColor: '#8A8A8A',
+    haloColor: '#FFFFFF',
   },
   dark: {
     url: OSM_TILE_URL,
     attribution: OSM_ATTRIBUTION,
-    pickupColor: '#14b8a6',
-    destColor: '#38bdf8',
-    routeColor: '#2dd4bf',
-    hubColor: '#94a3b8',
-    haloColor: '#0c0f14',
+    pickupColor: '#D7FF45',
+    pickupHaloColor: '#171717',
+    destColor: '#FF5A36',
+    routeColor: '#FF5A36',
+    hubColor: '#8A8A8A',
+    haloColor: '#171717',
   },
 };
 
@@ -125,7 +127,11 @@ export function LeafletMap({
         ? [dLat, dLng]
         : landmarkPoints[0] || [22.5726, 88.3639];
 
-      const map = L.map(containerRef.current, { scrollWheelZoom: false }).setView(initialCenter, 12);
+      const map = L.map(containerRef.current, {
+        scrollWheelZoom: false,
+        zoomControl: false,
+      }).setView(initialCenter, 12);
+      L.control.zoom({ position: 'topright' }).addTo(map);
       mapRef.current = map;
 
       L.tileLayer(palette.url, {
@@ -173,8 +179,8 @@ export function LeafletMap({
         L.circleMarker([pLat, pLng], {
           radius: 9,
           fillColor: palette.pickupColor,
-          color: palette.haloColor,
-          weight: 3,
+          color: palette.pickupHaloColor,
+          weight: 3.5,
           fillOpacity: 1,
         })
           .bindPopup(
@@ -288,8 +294,9 @@ export function LeafletMap({
         } ${heightClass}`}
       />
       {interactiveDestination && (
-        <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[400] rounded-lg border border-border bg-surface-elevated/95 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-xs">
-          Click map to pick destination pin
+        <div className="pointer-events-none absolute bottom-3 right-3 z-[400] inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated/95 px-3 py-1.5 text-[11px] font-medium text-foreground shadow-[var(--shadow-sm)]">
+          <span className="h-2 w-2 rounded-full bg-lime border border-lime-border" />
+          Click map to pin destination
         </div>
       )}
     </div>

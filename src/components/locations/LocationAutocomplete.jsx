@@ -127,7 +127,7 @@ function MatchBadge({ matchType, confidence, isCampusPickup, source }) {
   }
   if (isCampusPickup) {
     return (
-      <span className="inline-flex items-center rounded-full border border-primary-border bg-primary-subtle px-2 py-0.5 text-[10px] font-medium text-primary">
+      <span className="inline-flex items-center rounded-full border border-lime-border bg-lime-surface px-2 py-0.5 text-[10px] font-semibold text-foreground">
         Approved Pickup
       </span>
     );
@@ -364,7 +364,7 @@ export function LocationAutocomplete({
         {mode === 'pickup' ? (
           <Navigation className="h-4 w-4 shrink-0 text-primary" />
         ) : (
-          <MapPin className="h-4 w-4 shrink-0 text-info" />
+          <MapPin className="h-4 w-4 shrink-0 text-primary" />
         )}
 
         <input

@@ -1,9 +1,9 @@
 export function Card({ children, featured = false, className = '', ...props }) {
   return (
     <div
-      className={`rounded-2xl border transition-colors ${
+      className={`rounded-2xl border transition-all duration-150 ${
         featured
-          ? 'border-primary/40 bg-surface-elevated shadow-sm'
+          ? 'border-primary bg-primary-subtle/25 shadow-[var(--shadow-sm)] ring-1 ring-primary/20'
           : 'border-border bg-surface-elevated shadow-[var(--shadow-sm)]'
       } ${className}`}
       {...props}

@@ -10,11 +10,10 @@ import {
   Star,
   Users,
 } from 'lucide-react';
-import { Card } from '@/components/ui/Card.jsx';
 import { Badge, VerifiedBadge } from '@/components/ui/Badge.jsx';
 import { calculateDistanceKm, estimateTravelDuration } from '@/lib/geo.js';
 
-export function RideCard({ ride }) {
+export function RideCard({ ride, selected = false, onSelect = null }) {
   const pickup = ride.pickupLandmarkId || {};
   const dest = ride.destinationLandmarkId || {};
   const pickupName = pickup.name || 'Departure Point';
@@ -37,24 +36,50 @@ export function RideCard({ ride }) {
   const travelDuration = estimateTravelDuration(routeDistanceKm);
 
   const statusTone = {
-    open: 'emerald',
+    open: 'limeSoft',
     full: 'amber',
-    completed: 'indigo',
+    completed: 'slate',
     cancelled: 'rose',
   };
 
+  const isInteractive = typeof onSelect === 'function';
+
+  function handleKeyDown(e) {
+    if (!isInteractive) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelect(ride);
+    }
+  }
+
   return (
-    <Card className="group flex flex-col justify-between transition-all duration-150 hover:border-border-strong hover:shadow-[var(--shadow-md)]">
-      <div className="p-5 space-y-4">
+    <article
+      role={isInteractive ? 'button' : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
+      aria-pressed={isInteractive ? selected : undefined}
+      onClick={isInteractive ? () => onSelect(ride) : undefined}
+      onKeyDown={handleKeyDown}
+      className={`group flex flex-col justify-between rounded-2xl border transition-all duration-150 ${
+        isInteractive
+          ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+          : ''
+      } ${
+        selected
+          ? 'border-primary bg-background dark:bg-lime-surface/40 shadow-[var(--shadow-md)] ring-2 ring-primary/25 scale-[1.01]'
+          : 'border-border bg-surface-elevated shadow-[var(--shadow-sm)] hover:-translate-y-0.5 hover:border-primary/55 hover:shadow-[var(--shadow-md)]'
+      }`}
+    >
+      <div className="p-4 sm:p-5 space-y-3.5">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-medium text-muted">
-              <span className="inline-block h-2 w-2 rounded-full bg-primary shrink-0" />
-              <span className="truncate text-muted-foreground">{pickupName}</span>
+          <div className="min-w-0 flex gap-2.5">
+            <div className="mt-1 flex flex-col items-center shrink-0" aria-hidden="true">
+              <span className="h-2.5 w-2.5 rounded-full bg-lime border border-lime-border" />
+              <span className="my-0.5 h-4 w-px border-l border-dashed border-border-strong" />
+              <span className="h-2.5 w-2.5 rounded-full bg-primary" />
             </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-2 w-2 rounded-full bg-info shrink-0" />
-              <h3 className="truncate text-base font-semibold tracking-tight text-foreground">
+            <div className="min-w-0 space-y-1">
+              <p className="truncate text-xs font-medium text-muted-foreground">{pickupName}</p>
+              <h3 className="truncate text-base font-bold tracking-tight text-foreground">
                 {destName}
               </h3>
             </div>
@@ -62,29 +87,36 @@ export function RideCard({ ride }) {
 
           <div className="flex flex-col items-end gap-1.5 shrink-0">
             {match && (
-              <Badge tone="sky">
+              <Badge tone="coral">
                 <Sparkles className="h-3 w-3" />
                 {Math.round(match.finalScore)}% Match
               </Badge>
             )}
-            <Badge tone={statusTone[ride.status] || 'slate'} className="capitalize">
-              {ride.status === 'full' ? 'Waitlist Open' : ride.status}
-            </Badge>
+            {ride.status === 'open' ? (
+              <Badge tone="lime" className="gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-lime-foreground animate-pulse" />
+                {ride.availableSeats}/{ride.totalSeats} seats
+              </Badge>
+            ) : (
+              <Badge tone={statusTone[ride.status] || 'slate'} className="capitalize">
+                {ride.status === 'full' ? 'Waitlist Open' : ride.status}
+              </Badge>
+            )}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs font-medium text-muted tabular-nums">
-          <span className="inline-flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 text-foreground/90">
+            <Calendar className="h-3.5 w-3.5 text-primary" />
             {ride.departureDate}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 text-foreground/90">
+            <Clock className="h-3.5 w-3.5 text-primary" />
             {ride.departureTime}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Users className="h-3.5 w-3.5" />
-            {ride.availableSeats}/{ride.totalSeats} seats left
+            {ride.availableSeats}/{ride.totalSeats} open
           </span>
           {routeDistanceKm !== null && (
             <span className="inline-flex items-center gap-1.5 text-foreground">
@@ -94,10 +126,18 @@ export function RideCard({ ride }) {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3.5">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
+            selected
+              ? 'border-lime-border bg-surface-elevated'
+              : 'border-border bg-surface-secondary/45'
+          }`}
+        >
           <div>
-            <p className="text-[11px] font-medium text-muted">Est. fare / person</p>
-            <p className="text-lg font-bold tracking-tight text-foreground tabular-nums">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+              Fare / rider
+            </p>
+            <p className="text-xl font-bold tracking-tight text-foreground tabular-nums">
               {estWithYou?.formattedPerPerson ||
                 currentSplit?.formattedPerPerson ||
                 `₹${ride.totalEstimatedFare}`}
@@ -109,7 +149,7 @@ export function RideCard({ ride }) {
 
           <div className="text-right">
             <div className="flex items-center justify-end gap-1.5">
-              <span className="text-sm font-medium text-foreground">
+              <span className="text-sm font-semibold text-foreground">
                 {host.name || 'Student Host'}
               </span>
               <VerifiedBadge isVerified={host.isVerified} />
@@ -151,30 +191,31 @@ export function RideCard({ ride }) {
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-border bg-surface px-5 py-3 rounded-b-2xl">
+      <div className="flex items-center justify-between border-t border-border bg-surface px-4 py-3 sm:px-5 rounded-b-2xl">
         <span className="inline-flex items-center gap-1.5 text-xs text-muted truncate">
           {ride.vehicleInfo?.makeModel ? (
             <>
-              <Car className="h-3.5 w-3.5 shrink-0" />
+              <Car className="h-3.5 w-3.5 shrink-0 text-foreground/70" />
               <span className="truncate">
                 {ride.vehicleInfo.makeModel} ({ride.vehicleInfo.vehicleType})
               </span>
             </>
           ) : (
             <>
-              <Navigation className="h-3.5 w-3.5 shrink-0" />
+              <Navigation className="h-3.5 w-3.5 shrink-0 text-foreground/70" />
               <span>Shared Ride</span>
             </>
           )}
         </span>
         <Link
           href={`/rides/${ride.id || ride._id}`}
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover shrink-0"
+          onClick={(e) => e.stopPropagation()}
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 shrink-0"
         >
           View route
           <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
         </Link>
       </div>
-    </Card>
+    </article>
   );
 }

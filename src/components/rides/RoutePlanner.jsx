@@ -59,6 +59,7 @@ export function RoutePlanner({ variant = 'full' }) {
   const [showMap, setShowMap] = useState(true);
   const [showFilters, setShowFilters] = useState(!isHero);
   const [hasSearched, setHasSearched] = useState(!isHero || Boolean(initialQuery));
+  const [selectedRideId, setSelectedRideId] = useState('');
   const [profileExtras, setProfileExtras] = useState({ searchHistory: [], recentRideIds: [] });
 
   const confirmedDestId = selectedDestination?.landmarkId || '';
@@ -433,6 +434,33 @@ export function RoutePlanner({ variant = 'full' }) {
   const mapPickupObj =
     selectedPickup || landmarks.find((l) => String(l._id) === String(preferredPickupId)) || null;
 
+  const selectedRideObj = rides.find((r) => String(r.id || r._id) === String(selectedRideId)) || null;
+  const effectiveMapPickup =
+    selectedRideObj?.pickupLandmarkId?.latitude != null
+      ? selectedRideObj.pickupLandmarkId
+      : mapPickupObj;
+  const effectiveMapDest =
+    selectedRideObj &&
+    (selectedRideObj.destinationLatitude != null ||
+      selectedRideObj.destinationLandmarkId?.latitude != null)
+      ? {
+          name:
+            selectedRideObj.destinationName ||
+            selectedRideObj.destinationLandmarkId?.name ||
+            'Destination',
+          latitude:
+            selectedRideObj.destinationLatitude ??
+            selectedRideObj.destinationLandmarkId?.latitude,
+          longitude:
+            selectedRideObj.destinationLongitude ??
+            selectedRideObj.destinationLandmarkId?.longitude,
+          address:
+            selectedRideObj.destinationAddress ||
+            selectedRideObj.destinationLandmarkId?.address ||
+            '',
+        }
+      : mapDestObj;
+
   const plannedDistanceKm =
     mapPickupObj && mapDestObj
       ? calculateDistanceKm(
@@ -448,16 +476,66 @@ export function RoutePlanner({ variant = 'full' }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        <div className={showMap ? 'lg:col-span-5 space-y-4' : 'lg:col-span-12 space-y-4'}>
-          <Card className="p-5">
-            <div className="mb-4 flex items-center justify-between gap-2">
+      <div
+        className={
+          showMap
+            ? 'flex flex-col md:grid md:grid-cols-12 md:gap-5 md:items-start lg:block lg:relative'
+            : 'block'
+        }
+      >
+        {showMap && (
+          <div className="order-1 md:order-2 md:col-span-6 lg:w-full">
+            <div className="relative overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-sm)]">
+              <div className="pointer-events-none absolute top-3 left-3 md:left-auto md:right-14 z-[400] flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-elevated/95 px-3 py-1.5 text-[11px] font-medium text-foreground shadow-[var(--shadow-sm)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-lime border border-lime-border" />
+                  Campus Pickup
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-primary" />
+                  Destination
+                </span>
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-muted">
+                  <span className="h-2 w-2 rounded-full bg-muted" />
+                  Hubs
+                </span>
+              </div>
+
+              <LeafletMap
+                landmarks={landmarks}
+                pickup={effectiveMapPickup}
+                destination={effectiveMapDest}
+                interactiveDestination
+                onMapSelectDestination={handleMapPickDestination}
+                heightClass={
+                  isHero
+                    ? 'h-64 sm:h-72 md:h-[500px] lg:h-[560px]'
+                    : 'h-64 sm:h-72 md:h-[480px] lg:h-[530px]'
+                }
+              />
+            </div>
+          </div>
+        )}
+
+        <div
+          className={
+            showMap
+              ? 'order-2 md:order-1 md:col-span-6 -mt-5 relative z-[450] md:mt-0 lg:absolute lg:left-5 lg:top-5 lg:w-[400px] xl:w-[420px] lg:max-h-[calc(100%-2.5rem)] lg:overflow-y-auto space-y-3'
+              : 'w-full space-y-4'
+          }
+        >
+          <Card className="rounded-t-3xl md:rounded-2xl p-4 sm:p-5 shadow-[var(--shadow-md)]">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border-strong md:hidden" aria-hidden="true" />
+            <div className="mb-3.5 flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold tracking-tight text-foreground">
-                  Plan your route
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold tracking-tight text-foreground">
+                    Find your CoRoute
+                  </h2>
+                  <span className="inline-flex h-2 w-2 rounded-full bg-lime border border-lime-border" />
+                </div>
                 <p className="text-xs text-muted">
-                  Approved campus pickup point + any geocoded destination.
+                  Approved campus pickup + any geocoded destination.
                 </p>
               </div>
               <Button
@@ -466,7 +544,7 @@ export function RoutePlanner({ variant = 'full' }) {
                 onClick={() => setShowMap((s) => !s)}
                 className="shrink-0"
               >
-                <MapIcon className="h-3.5 w-3.5 text-muted" />
+                <MapIcon className="h-3.5 w-3.5 text-primary" />
                 {showMap ? 'Hide Map' : 'Show Map'}
               </Button>
             </div>
@@ -482,6 +560,7 @@ export function RoutePlanner({ variant = 'full' }) {
                   onQueryChange={setPickupQuery}
                   onSelect={(item) => {
                     setSelectedPickup(item);
+                    setSelectedRideId('');
                     setHasSearched(true);
                     setPage(1);
                   }}
@@ -497,7 +576,7 @@ export function RoutePlanner({ variant = 'full' }) {
                     onClick={handleSwapLocations}
                     aria-label="Swap departure and destination locations"
                     title="Swap departure and destination"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-border-strong hover:text-foreground cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-secondary px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary cursor-pointer"
                   >
                     <ArrowUpDown className="h-3 w-3" />
                     Swap
@@ -513,6 +592,7 @@ export function RoutePlanner({ variant = 'full' }) {
                   onQueryChange={setQuery}
                   onSelect={(item) => {
                     setSelectedDestination(item);
+                    setSelectedRideId('');
                     setResolution(null);
                     setHasSearched(true);
                     setPage(1);
@@ -529,7 +609,7 @@ export function RoutePlanner({ variant = 'full' }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 pt-0.5">
                 <Input
                   label="Date"
                   type="date"
@@ -556,14 +636,14 @@ export function RoutePlanner({ variant = 'full' }) {
                   onClick={() => setShowFilters((f) => !f)}
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground cursor-pointer"
                 >
-                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
                   {showFilters ? 'Hide filters' : 'Seats, fare & sort filters'}
                 </button>
                 {(resolution || confirmedDestId || preferredPickupId || departureDate || desiredTime) && (
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="text-xs font-medium text-muted hover:text-foreground cursor-pointer"
+                    className="text-xs font-medium text-primary hover:underline cursor-pointer"
                   >
                     Reset all
                   </button>
@@ -571,7 +651,7 @@ export function RoutePlanner({ variant = 'full' }) {
               </div>
 
               {showFilters && (
-                <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-surface p-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-surface-secondary/50 p-3 sm:grid-cols-3">
                   <Select
                     label="Seats"
                     value={minSeats}
@@ -612,25 +692,25 @@ export function RoutePlanner({ variant = 'full' }) {
               )}
 
               <div className="flex gap-2 pt-1">
-                <Button type="submit" loading={resolving || loading} className="flex-1" size="lg">
+                <Button type="submit" loading={resolving || loading} className="flex-1 font-semibold" size="lg">
                   <Search className="h-4 w-4" />
-                  Search Routes
+                  Find a ride
                 </Button>
               </div>
             </form>
 
             {plannedDistanceKm !== null && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary-border bg-primary-subtle px-3.5 py-2.5 text-xs">
-                <div className="flex items-center gap-2 font-medium text-foreground">
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-lime-border bg-lime-surface px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2 font-semibold text-foreground">
                   <Route className="h-4 w-4 text-primary shrink-0" />
-                  <span>
+                  <span className="truncate">
                     {mapPickupObj.name} → {confirmedDestObj.name}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 font-semibold text-primary tabular-nums">
+                <div className="flex items-center gap-2.5 font-bold text-foreground tabular-nums">
                   <span>{plannedDistanceKm} km</span>
                   {plannedDuration && (
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 text-muted-foreground font-medium">
                       <Clock className="h-3.5 w-3.5" />
                       {plannedDuration.label} est.
                     </span>
@@ -641,7 +721,7 @@ export function RoutePlanner({ variant = 'full' }) {
           </Card>
 
           {resolution && resolution.needsConfirmation && (
-            <div className="rounded-2xl border border-primary-border bg-primary-subtle p-4 space-y-3">
+            <div className="rounded-2xl border border-primary-border bg-surface-elevated p-4 space-y-3 shadow-[var(--shadow-md)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <Sparkles className="h-4 w-4 text-primary" />
@@ -673,18 +753,18 @@ export function RoutePlanner({ variant = 'full' }) {
                         onClick={() => confirmCandidate(cand)}
                         className={`flex flex-col items-start rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                           selected
-                            ? 'border-primary bg-surface-elevated ring-2 ring-primary/20'
-                            : 'border-border bg-surface-elevated hover:border-border-strong hover:bg-surface'
+                            ? 'border-primary bg-background dark:bg-lime-surface/40 ring-2 ring-primary/25'
+                            : 'border-border bg-surface hover:border-primary/50 hover:bg-surface-secondary/50'
                         }`}
                       >
                         <div className="flex w-full items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-foreground">{cand.name}</span>
                           {cand.confidence ? (
-                            <Badge tone={selected ? 'emerald' : 'sky'}>
+                            <Badge tone={selected ? 'lime' : 'coral'}>
                               {Math.round(cand.confidence * 100)}%
                             </Badge>
                           ) : (
-                            <Badge tone="emerald">Geocoded</Badge>
+                            <Badge tone="lime">Geocoded</Badge>
                           )}
                         </div>
                         {(cand.address || cand.description) && (
@@ -692,7 +772,7 @@ export function RoutePlanner({ variant = 'full' }) {
                             {cand.address || cand.description}
                           </p>
                         )}
-                        <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+                        <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
                           {selected ? (
                             <>
                               <CheckCircle2 className="h-3.5 w-3.5 text-success" />
@@ -710,38 +790,6 @@ export function RoutePlanner({ variant = 'full' }) {
             </div>
           )}
         </div>
-
-        {showMap && (
-          <div className="lg:col-span-7 lg:sticky lg:top-20 space-y-2.5">
-            <Card className="p-3">
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
-                <span className="text-xs font-semibold text-foreground">Interactive route map</span>
-                <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-primary" />
-                    Campus Pickup
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-info" />
-                    Destination
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-muted" />
-                    Hubs
-                  </span>
-                </div>
-              </div>
-              <LeafletMap
-                landmarks={landmarks}
-                pickup={mapPickupObj}
-                destination={mapDestObj || null}
-                interactiveDestination
-                onMapSelectDestination={handleMapPickDestination}
-                heightClass={isHero ? 'h-72 sm:h-88 lg:h-[440px]' : 'h-72 sm:h-88 lg:h-[420px]'}
-              />
-            </Card>
-          </div>
-        )}
       </div>
 
       {/* Results / Empty / Loading / Error Section */}
@@ -860,9 +908,17 @@ export function RoutePlanner({ variant = 'full' }) {
             />
           ) : (
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {rides.map((ride) => (
-                <RideCard key={ride.id || ride._id} ride={ride} />
-              ))}
+              {rides.map((ride) => {
+                const rid = String(ride.id || ride._id);
+                return (
+                  <RideCard
+                    key={rid}
+                    ride={ride}
+                    selected={selectedRideId === rid}
+                    onSelect={() => setSelectedRideId((prev) => (prev === rid ? '' : rid))}
+                  />
+                );
+              })}
             </div>
           )}
 

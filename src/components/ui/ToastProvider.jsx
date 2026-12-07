@@ -26,7 +26,7 @@ export function ToastProvider({ children }) {
   const icons = {
     success: <CheckCircle2 className="h-5 w-5 text-success shrink-0" />,
     error: <AlertCircle className="h-5 w-5 text-destructive shrink-0" />,
-    info: <Info className="h-5 w-5 text-info shrink-0" />,
+    info: <Info className="h-5 w-5 text-primary shrink-0" />,
   };
 
   return (

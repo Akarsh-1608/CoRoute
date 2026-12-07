@@ -48,16 +48,20 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs transition-colors group-hover:bg-primary-hover">
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs transition-transform duration-150 group-hover:scale-[1.03] group-hover:bg-primary-hover">
             <Navigation className="h-4 w-4" />
+            <span
+              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-lime"
+              aria-hidden="true"
+            />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-lg font-bold tracking-tight text-foreground">CoRoute</span>
-            <span className="hidden xl:inline-block text-xs font-medium text-muted">
-              Campus Mobility
+            <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-lime-border bg-lime-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground">
+              Live Campus
             </span>
           </div>
         </Link>
@@ -69,10 +73,11 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${
+                aria-current={active ? 'page' : undefined}
+                className={`rounded-xl px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
                   active
-                    ? 'bg-surface-secondary text-foreground'
-                    : 'text-muted hover:bg-surface hover:text-foreground'
+                    ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
+                    : 'text-muted hover:bg-surface-secondary hover:text-foreground'
                 }`}
               >
                 {item.label}
@@ -150,7 +155,7 @@ export function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-border bg-background px-4 py-4 lg:hidden space-y-3">
+        <div className="border-t border-border bg-surface px-4 py-4 lg:hidden space-y-3">
           <div className="flex flex-col gap-1">
             {navLinks.map((item) => {
               const Icon = item.icon;
@@ -160,13 +165,14 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
+                  aria-current={active ? 'page' : undefined}
                   className={`flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                     active
-                      ? 'bg-surface-secondary text-foreground'
-                      : 'text-muted-foreground hover:bg-surface hover:text-foreground'
+                      ? 'bg-primary text-primary-foreground font-semibold'
+                      : 'text-muted-foreground hover:bg-surface-secondary hover:text-foreground'
                   }`}
                 >
-                  <Icon className="h-4 w-4 text-muted" />
+                  <Icon className={`h-4 w-4 ${active ? 'text-primary-foreground' : 'text-muted'}`} />
                   {item.label}
                 </Link>
               );
