@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card.j
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Input, Select } from '@/components/ui/Input.jsx';
+import { ConfirmDialog } from '@/components/ui/Modal.jsx';
 
 export default function AdminDashboardPage() {
   const { user, loading: authLoading } = useAuth();
@@ -22,6 +23,8 @@ export default function AdminDashboardPage() {
   const [pickupCounts, setPickupCounts] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
   const [pickupFilter, setPickupFilter] = useState('all');
   const [editingPickup, setEditingPickup] = useState(null);
+  const [unverifyTarget, setUnverifyTarget] = useState(null);
+  const [userActionBusyId, setUserActionBusyId] = useState('');
   const [auditLogs, setAuditLogs] = useState([]);
   const [activity, setActivity] = useState({ recentRides: [], recentRequests: [] });
 
@@ -73,15 +76,32 @@ export default function AdminDashboardPage() {
   }
 
   async function handleUserAction(userId, action) {
+    setUserActionBusyId(userId);
     try {
-      await apiFetch(`/api/admin/users/${userId}`, {
+      const data = await apiFetch(`/api/admin/users/${userId}`, {
         method: 'PATCH',
         body: JSON.stringify({ action }),
       });
-      toast({ title: `User ${action}d`, type: 'success' });
+
+      if (data?.user) {
+        setUsers((prev) =>
+          prev.map((item) => (item.id === userId ? { ...item, ...data.user } : item))
+        );
+      }
+
+      const labelMap = {
+        verify: 'Email verified',
+        unverify: 'Email verification revoked',
+        suspend: 'User suspended',
+        activate: 'User activated',
+      };
+      toast({ title: labelMap[action] || 'User updated', type: 'success' });
+      setUnverifyTarget(null);
       await loadAll();
     } catch (err) {
       toast({ title: 'Action failed', message: err.message, type: 'error' });
+    } finally {
+      setUserActionBusyId('');
     }
   }
 
@@ -467,37 +487,70 @@ export default function AdminDashboardPage() {
             <CardTitle>Student Account Controls</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 max-h-96 overflow-y-auto">
-            {users.map((u) => (
-              <div
-                key={u.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-secondary px-3 py-2.5 text-[12px]"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-foreground">
-                    {u.name} <span className="text-muted-foreground">({u.role})</span>
-                  </p>
-                  <p className="truncate text-muted-foreground">
-                    {u.email} • {u.accountStatus} • {u.isVerified ? 'Verified' : 'Unverified'}
-                  </p>
+            {users.map((u) => {
+              const isSelf = String(u.id) === String(user.id);
+              const isBusy = userActionBusyId === u.id;
+              return (
+                <div
+                  key={u.id}
+                  className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-surface-secondary px-3 py-2.5 text-[12px]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate font-medium text-foreground">
+                        {u.name} <span className="text-muted-foreground">({u.role})</span>
+                      </p>
+                      <Badge tone={u.isVerified ? 'emerald' : 'amber'}>
+                        {u.isVerified ? 'Verified' : 'Unverified'}
+                      </Badge>
+                    </div>
+                    <p className="truncate text-muted-foreground mt-0.5">
+                      {u.email} • {u.accountStatus}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 shrink-0">
+                    {!u.isVerified ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={isBusy}
+                        onClick={() => handleUserAction(u.id, 'verify')}
+                      >
+                        Verify email
+                      </Button>
+                    ) : !isSelf ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={isBusy}
+                        onClick={() => setUnverifyTarget(u)}
+                      >
+                        Unverify email
+                      </Button>
+                    ) : null}
+                    {u.accountStatus === 'active' && u.role !== 'admin' ? (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        disabled={isBusy}
+                        onClick={() => handleUserAction(u.id, 'suspend')}
+                      >
+                        Suspend
+                      </Button>
+                    ) : u.accountStatus === 'suspended' ? (
+                      <Button
+                        size="sm"
+                        variant="emerald"
+                        disabled={isBusy}
+                        onClick={() => handleUserAction(u.id, 'activate')}
+                      >
+                        Activate
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
-                <div className="flex gap-1.5 shrink-0">
-                  {!u.isVerified && (
-                    <Button size="sm" variant="secondary" onClick={() => handleUserAction(u.id, 'verify')}>
-                      Verify
-                    </Button>
-                  )}
-                  {u.accountStatus === 'active' && u.role !== 'admin' ? (
-                    <Button size="sm" variant="danger" onClick={() => handleUserAction(u.id, 'suspend')}>
-                      Suspend
-                    </Button>
-                  ) : u.accountStatus === 'suspended' ? (
-                    <Button size="sm" variant="emerald" onClick={() => handleUserAction(u.id, 'activate')}>
-                      Activate
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
       </div>
@@ -541,6 +594,20 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
       </div>
+      <ConfirmDialog
+        open={Boolean(unverifyTarget)}
+        onClose={() => setUnverifyTarget(null)}
+        onConfirm={() => unverifyTarget && handleUserAction(unverifyTarget.id, 'unverify')}
+        loading={Boolean(userActionBusyId)}
+        title="Revoke email verification?"
+        description={
+          unverifyTarget
+            ? `${unverifyTarget.name} (${unverifyTarget.email}) will immediately be marked Unverified and blocked from publishing rides or requesting seats until they verify their email again. Their account, rides, requests, and password remain intact.`
+            : ''
+        }
+        confirmLabel="Unverify email"
+        confirmVariant="danger"
+      />
     </div>
   );
 }

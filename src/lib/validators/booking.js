@@ -55,6 +55,6 @@ export const reviewReportSchema = z.object({
 });
 
 export const adminUserActionSchema = z.object({
-  action: z.enum(['suspend', 'activate', 'verify']),
+  action: z.enum(['suspend', 'activate', 'verify', 'unverify']),
   reason: z.string().trim().max(300).optional(),
 });

@@ -28,7 +28,7 @@ import { LeafletMap } from '@/components/maps/LeafletMap.jsx';
 export default function RideDetailPage() {
   const { id } = useParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { toast } = useToast();
 
   const [ride, setRide] = useState(null);
@@ -76,6 +76,9 @@ export default function RideDetailPage() {
       });
       await loadRide();
     } catch (err) {
+      if (err.code === 'VERIFICATION_REQUIRED') {
+        refreshUser();
+      }
       toast({ title: 'Request failed', message: err.message, type: 'error' });
     } finally {
       setRequesting(false);

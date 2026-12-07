@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="coroute-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded blue brand badge -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#coroute-bg)" />
+
+  <!-- Route path connecting campus origin dot to pin destination -->
+  <path
+    d="M15 50C21 54 27 52 32 47"
+    stroke="#BFDBFE"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+  <circle cx="15" cy="50" r="3.5" fill="#FFFFFF" />
+
+  <!-- Bold map location pin -->
+  <path
+    d="M32 9C23.163 9 16 16.05 16 24.74C16 34.92 28.08 44.36 30.86 46.42C31.54 46.92 32.46 46.92 33.14 46.42C35.92 44.36 48 34.92 48 24.74C48 16.05 40.837 9 32 9Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Compact car silhouette inside pin head -->
+  <path
+    d="M23.5 24.5L25.1 19.6C25.44 18.56 26.41 17.85 27.51 17.85H36.49C37.59 17.85 38.56 18.56 38.9 19.6L40.5 24.5V29.8C40.5 30.46 39.96 31 39.3 31H38.1C37.44 31 36.9 30.46 36.9 29.8V28.7H27.1V29.8C27.1 30.46 26.56 31 25.9 31H24.7C24.04 31 23.5 30.46 23.5 29.8V24.5Z"
+    fill="#2563EB"
+  />
+  <!-- Windshield cutout -->
+  <path d="M26.4 23.4L27.45 20.15H36.55L37.6 23.4H26.4Z" fill="#DBEAFE" />
+  <!-- Headlights -->
+  <circle cx="26.8" cy="26.1" r="1.25" fill="#FFFFFF" />
+  <circle cx="37.2" cy="26.1" r="1.25" fill="#FFFFFF" />
+</svg>

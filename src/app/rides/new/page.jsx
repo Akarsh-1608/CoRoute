@@ -16,7 +16,7 @@ import { calculateDistanceKm, estimateTravelDuration } from '@/lib/geo.js';
 
 export default function CreateRidePage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
   const { toast } = useToast();
 
   const [pickupQuery, setPickupQuery] = useState('');
@@ -242,6 +242,9 @@ export default function CreateRidePage() {
       toast({ title: 'Ride published!', message: 'Students can now discover and request seats.', type: 'success' });
       router.push(`/rides/${data.ride.id}`);
     } catch (err) {
+      if (err.code === 'VERIFICATION_REQUIRED') {
+        refreshUser();
+      }
       toast({ title: 'Could not publish ride', message: err.message, type: 'error' });
     } finally {
       setSubmitting(false);

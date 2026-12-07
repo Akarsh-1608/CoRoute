@@ -12,7 +12,7 @@ export async function GET(request) {
       .sort({ createdAt: -1 })
       .limit(100)
       .select(
-        'name email role accountStatus isVerified ratingAverage ratingCount completedRidesCount cancelledRidesCount createdAt'
+        'name email role accountStatus isVerified verifiedAt ratingAverage ratingCount completedRidesCount cancelledRidesCount createdAt'
       )
       .lean();
 
